@@ -470,22 +470,3 @@ with tab1:
             st.warning(", ".join([f"{u} ↔ {v}" for u, v in bridges]))
         else:
             st.info("None — every link is protected by at least one redundant cycle.")
-
-        deg_df = pd.DataFrame(
-            [{"Node": n, "Degree deg(v)": d} for n, d in G.degree()]
-        ).sort_values(by="Degree deg(v)", ascending=False)
-        st.dataframe(deg_df, use_container_width=True, hide_index=True)
-
-    with st.expander("📊 View Weighted Adjacency Matrix"):
-        adj_df = nx.to_pandas_adjacency(G, weight="weight", dtype=int)
-        st.dataframe(adj_df, use_container_width=True)
-
-# =========================================================
-# TAB 2: Minimum Spanning Tree (Loop Prevention & Cabling)
-# =========================================================
-with tab2:
-    st.subheader("Minimum Spanning Tree (MST) — Loop Prevention & Minimum Cabling Cost")
-    st.markdown(
-        """
-        <div class="concept-box">
-            <div
