@@ -1,3 +1,4 @@
+import math
 import streamlit as st
 import networkx as nx
 import matplotlib.pyplot as plt
@@ -7,7 +8,7 @@ import pandas as pd
 # Page Configuration & Soft-Light Custom Styling
 # ---------------------------------------------------------
 st.set_page_config(
-    page_title="Graph Theory in Computer Networks",
+    page_title="Graph Theory & GNN in Computer Networks",
     page_icon="🌐",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -20,37 +21,49 @@ st.markdown(
         background-color: #F8FAFC;
         color: #1E293B;
     }
-    .presenter-card {
+    .concept-box {
         background-color: #FFFFFF;
         border: 1px solid #E2E8F0;
         border-left: 5px solid #2563EB;
         border-radius: 10px;
-        padding: 18px 22px;
-        margin-bottom: 20px;
-        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+        padding: 16px 20px;
+        margin-bottom: 18px;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
     }
-    .presenter-title {
-        font-size: 0.85rem;
+    .concept-title {
+        font-size: 0.95rem;
+        font-weight: 700;
+        color: #1D4ED8;
+        margin-bottom: 6px;
+    }
+    .sidebar-presenter-card {
+        background-color: #F8FAFC;
+        border: 1px solid #CBD5E1;
+        border-left: 4px solid #2563EB;
+        border-radius: 8px;
+        padding: 12px 14px;
+        margin-top: 8px;
+    }
+    .sidebar-presenter-title {
+        font-size: 0.78rem;
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.06em;
         color: #2563EB;
-        margin-bottom: 10px;
+        margin-bottom: 8px;
     }
-    .member-pill {
-        background-color: #F1F5F9;
-        border: 1px solid #CBD5E1;
-        border-radius: 8px;
-        padding: 10px 14px;
-        font-size: 0.95rem;
-        color: #0F172A;
-    }
-    .metric-box {
+    .sidebar-member-item {
         background-color: #FFFFFF;
         border: 1px solid #E2E8F0;
-        border-radius: 10px;
-        padding: 14px 16px;
-        text-align: center;
+        border-radius: 6px;
+        padding: 7px 10px;
+        margin-bottom: 6px;
+        font-size: 0.85rem;
+        color: #0F172A;
+        line-height: 1.35;
+    }
+    .sidebar-member-item:last-child {
+        margin-bottom: 0;
     }
     </style>
     """,
@@ -130,13 +143,16 @@ PRESETS = {
             ("Branch-1", "Relay-Hub", 6),
             ("Relay-Hub", "Remote-Site", 7),
             ("Remote-Site", "Backup-Node", 4),
-            # Isolated-AP intentionally disconnected to show multiple components
         ],
     },
 }
 
 
-def build_graph(preset_name: str, disabled_edges: list[tuple[str, str]], extra_edge: tuple[str, str, int] | None):
+def build_graph(
+    preset_name: str,
+    disabled_edges: list[tuple[str, str]],
+    extra_edge: tuple[str, str, int] | None,
+):
     preset = PRESETS[preset_name]
     G = nx.Graph()
     for node, pos in preset["nodes"].items():
@@ -176,16 +192,15 @@ def draw_network(
     dashed_set = {tuple(sorted(e)) for e in (dashed_edges or [])}
 
     regular_edges = [
-        e for e in G.edges()
+        e
+        for e in G.edges()
         if tuple(sorted(e)) not in highlight_set and tuple(sorted(e)) not in dashed_set
     ]
 
-    # Base edges
     nx.draw_networkx_edges(
         G, pos, edgelist=regular_edges, width=2.0, edge_color="#94A3B8", ax=ax
     )
 
-    # Dashed / redundant edges
     if dashed_edges:
         nx.draw_networkx_edges(
             G,
@@ -197,7 +212,6 @@ def draw_network(
             ax=ax,
         )
 
-    # Highlighted edges (MST / Shortest Path / Bridges)
     if highlight_edges:
         nx.draw_networkx_edges(
             G,
@@ -208,7 +222,6 @@ def draw_network(
             ax=ax,
         )
 
-    # Nodes
     nx.draw_networkx_nodes(
         G,
         pos,
@@ -219,12 +232,10 @@ def draw_network(
         ax=ax,
     )
 
-    # Node Labels
     nx.draw_networkx_labels(
         G, pos, font_size=8.5, font_weight="bold", font_color="#0F172A", ax=ax
     )
 
-    # Edge Weights
     edge_labels = nx.get_edge_attributes(G, "weight")
     nx.draw_networkx_edge_labels(
         G,
@@ -242,30 +253,65 @@ def draw_network(
     return fig
 
 
-# ---------------------------------------------------------
-# Header & Presented By Section
-# ---------------------------------------------------------
-st.title("🌐 Graph Theory in Computer Networks & Internet Connectivity")
-st.caption(
-    "Discrete Mathematics Interactive Simulation — Modeling Network Topologies, Loop-Free Spanning Trees, Optimal Packet Routing, and Wireless Frequency Allocation."
-)
-
-st.markdown(
+def run_gnn_message_passing(G: nx.Graph, num_layers: int, aggregation: str):
     """
-    <div class="presenter-card">
-        <div class="presenter-title">Presented By</div>
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px;">
-            <div class="member-pill"><strong>1. El Farrel Zemoraino</strong><br><span style="color:#475569; font-size:0.88rem;">ID: 021202600039</span></div>
-            <div class="member-pill"><strong>2. Ilyas Syuhada Riswandi</strong><br><span style="color:#475569; font-size:0.88rem;">ID: 021202600043</span></div>
-            <div class="member-pill"><strong>3. Kiara Dias Agustin</strong><br><span style="color:#475569; font-size:0.88rem;">ID: 021202600005</span></div>
-        </div>
-    </div>
-    """,
-    unsafe_allow_html=True,
+    Simulates K-layer neural message passing on graph G to estimate
+    congestion / bottleneck risk per router node.
+    """
+    nodes = list(G.nodes())
+    if not nodes:
+        return {}, {}
+
+    max_deg = max((G.degree[n] for n in nodes), default=1) or 1
+    weighted_loads = {
+        n: sum(d.get("weight", 1) for _, _, d in G.edges(n, data=True)) for n in nodes
+    }
+    max_w_load = max(weighted_loads.values(), default=1) or 1
+
+    # Initial node feature h^(0) in [0, 1] combining local connection degree & link latency load
+    h0 = {}
+    for n in nodes:
+        deg_norm = G.degree[n] / max_deg
+        load_norm = weighted_loads[n] / max_w_load
+        h0[n] = round(0.55 * deg_norm + 0.45 * load_norm, 3)
+
+    h_curr = dict(h0)
+    for _ in range(num_layers):
+        h_next = {}
+        for v in nodes:
+            neighbors = list(G.neighbors(v))
+            if aggregation == "Degree-Normalized (GCN)":
+                closed_neighborhood = [v] + neighbors
+                agg_val = sum(
+                    h_curr[u] / math.sqrt((G.degree[v] + 1) * (G.degree[u] + 1))
+                    for u in closed_neighborhood
+                )
+                z = agg_val
+            else:
+                # Mean Neighborhood Aggregation (GraphSAGE-style)
+                if neighbors:
+                    neighbor_mean = sum(h_curr[u] for u in neighbors) / len(neighbors)
+                    z = 0.50 * h_curr[v] + 0.50 * neighbor_mean
+                else:
+                    z = h_curr[v]
+
+            # Non-linear neural activation (tanh)
+            h_next[v] = round(math.tanh(1.25 * z), 3)
+        h_curr = h_next
+
+    return h0, h_curr
+
+
+# ---------------------------------------------------------
+# Page Header
+# ---------------------------------------------------------
+st.title("🌐 Graph Theory & GNN in Computer Networks")
+st.caption(
+    "Discrete Mathematics & Graph Machine Learning Simulation — Modeling Network Topologies, Loop-Free Spanning Trees, Shortest-Path Routing, Wireless Frequency Allocation, and Graph Neural Networks."
 )
 
 # ---------------------------------------------------------
-# Sidebar: Network Configuration & Live Failure Simulation
+# Sidebar: Network Configuration, Redundant Link & Presented By
 # ---------------------------------------------------------
 with st.sidebar:
     st.header("⚙️ Network Topology Setup")
@@ -307,6 +353,30 @@ with st.sidebar:
         else:
             st.warning("Self-loops are ignored in simple network graphs.")
 
+    st.divider()
+
+    # Presented By Card (Displayed ONLY here at the bottom left under Redundant Link)
+    st.markdown(
+        """
+        <div class="sidebar-presenter-card">
+            <div class="sidebar-presenter-title">Presented By</div>
+            <div class="sidebar-member-item">
+                <strong>1. El Farrel Zemoraino</strong><br>
+                <span style="color:#475569; font-size:0.8rem;">ID: 021202600039</span>
+            </div>
+            <div class="sidebar-member-item">
+                <strong>2. Ilyas Syuhada Riswandi</strong><br>
+                <span style="color:#475569; font-size:0.8rem;">ID: 021202600043</span>
+            </div>
+            <div class="sidebar-member-item">
+                <strong>3. Kiara Dias Agustin</strong><br>
+                <span style="color:#475569; font-size:0.8rem;">ID: 021202600005</span>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
 G = build_graph(selected_preset, disabled_edges, extra_edge)
 
 # ---------------------------------------------------------
@@ -330,12 +400,13 @@ st.divider()
 # ---------------------------------------------------------
 # Main Interactive Tabs
 # ---------------------------------------------------------
-tab1, tab2, tab3, tab4 = st.tabs(
+tab1, tab2, tab3, tab4, tab5 = st.tabs(
     [
         "1️⃣ Connectivity & Vulnerability",
         "2️⃣ Minimum Spanning Tree (MST)",
         "3️⃣ Shortest Path (Dijkstra)",
         "4️⃣ Frequency Coloring",
+        "5️⃣ Graph Neural Networks (GNN)",
     ]
 )
 
@@ -345,13 +416,18 @@ tab1, tab2, tab3, tab4 = st.tabs(
 with tab1:
     st.subheader("Graph Representation & Connectivity Diagnostics")
     st.markdown(
-        r"""
-        A computer network is modeled as an undirected weighted graph $G = (V, E)$, where:
-        - **Vertices ($V$)** represent routers, switches, access points, or servers.
-        - **Edges ($E$)** represent physical fiber cables or wireless links with weight $w(e)$ (latency or installation cost).
-        - **Bridge (Cut-Edge):** A link whose failure increases the number of disconnected components.
-        - **Articulation Point (Cut-Vertex):** A router whose failure disconnects parts of the network.
         """
+        <div class="concept-box">
+            <div class="concept-title">📘 Basic Concept: Graph Topology & Structural Vulnerability</div>
+            A computer network is represented as an undirected weighted graph <strong>G = (V, E)</strong>, where vertices <strong>V</strong> are routers or switches and edges <strong>E</strong> are physical or wireless links with weight <strong>w(e)</strong> (latency or cabling cost).
+            <ul>
+                <li><strong>Connectedness:</strong> A network is connected if a path exists between every pair of devices.</li>
+                <li><strong>Bridge (Cut-Edge):</strong> A single cable whose failure splits the network into isolated subnets.</li>
+                <li><strong>Articulation Point (Cut-Vertex):</strong> A critical router whose failure disconnects parts of the network (a single point of failure).</li>
+            </ul>
+        </div>
+        """,
+        unsafe_allow_html=True,
     )
 
     col_graph, col_diag = st.columns([1.45, 1.0])
@@ -410,200 +486,6 @@ with tab1:
 with tab2:
     st.subheader("Minimum Spanning Tree (MST) — Loop Prevention & Minimum Cabling Cost")
     st.markdown(
-        r"""
-        In Ethernet switching networks, redundant physical cycles cause **broadcast storms**. Protocols like **STP (Spanning Tree Protocol)** disable redundant links to form a **Minimum Spanning Tree** with $|V| - 1$ edges that connects all nodes at minimum total cost:
-        $$\min_{T \subseteq E} \sum_{e \in T} w(e)$$
         """
-    )
-
-    mst_algo = st.radio(
-        "Select MST Algorithm:",
-        ["Kruskal's Algorithm (Edge-Sorted Greedy)", "Prim's Algorithm (Vertex-Growing Greedy)"],
-        horizontal=True,
-    )
-    algo_key = "kruskal" if "Kruskal" in mst_algo else "prim"
-
-    mst_graph = nx.minimum_spanning_tree(G, weight="weight", algorithm=algo_key)
-    mst_edges = list(mst_graph.edges())
-    mst_set = {tuple(sorted(e)) for e in mst_edges}
-    redundant_edges = [e for e in G.edges() if tuple(sorted(e)) not in mst_set]
-
-    mst_cost = sum(d["weight"] for _, _, d in mst_graph.edges(data=True))
-    savings = total_cable_cost - mst_cost
-    savings_pct = (savings / total_cable_cost * 100) if total_cable_cost > 0 else 0.0
-
-    c1, c2, c3 = st.columns(3)
-    c1.metric("Original Total Cost", f"{total_cable_cost} ms")
-    c2.metric("Optimal MST Cost", f"{mst_cost} ms", delta=f"-{savings} ms saved")
-    c3.metric("Redundant Links Blocked", f"{len(redundant_edges)} links ({savings_pct:.1f}% cost reduction)")
-
-    col_mst_plot, col_mst_table = st.columns([1.45, 1.0])
-    with col_mst_plot:
-        fig2 = draw_network(
-            G,
-            highlight_edges=mst_edges,
-            highlight_color="#059669",
-            dashed_edges=redundant_edges,
-            node_colors="#D1FAE5",
-            node_edge_colors="#047857",
-            title=f"Active Spanning Tree ({mst_algo.split()[0]}) — Dashed Links Blocked to Prevent Loops",
-        )
-        st.pyplot(fig2)
-
-    with col_mst_table:
-        st.markdown("#### Selected Backbone Links")
-        mst_rows = [
-            {"Step": idx + 1, "Link": f"{u} ↔ {v}", "Cost / Latency": d["weight"]}
-            for idx, (u, v, d) in enumerate(mst_graph.edges(data=True))
-        ]
-        if algo_key == "kruskal":
-            mst_rows.sort(key=lambda r: r["Cost / Latency"])
-            for idx, row in enumerate(mst_rows, 1):
-                row["Step"] = idx
-        st.dataframe(pd.DataFrame(mst_rows), use_container_width=True, hide_index=True)
-
-        if not is_conn:
-            st.info(
-                "Note: Because the current network is disconnected, this displays a **Minimum Spanning Forest** across isolated components."
-            )
-
-# =========================================================
-# TAB 3: Shortest Path Routing (Dijkstra's Algorithm)
-# =========================================================
-with tab3:
-    st.subheader("Shortest Path Routing — Dijkstra's Algorithm")
-    st.markdown(
-        r"""
-        Link-state routing protocols (such as **OSPF**) model internet latency as non-negative edge weights and apply **Dijkstra's Algorithm** to compute the lowest-latency route $P^*$ from source router $s$ to destination router $t$.
-        """
-    )
-
-    col_s, col_t = st.columns(2)
-    nodes_all = list(G.nodes())
-    with col_s:
-        source_node = st.selectbox("Source Router (s):", nodes_all, index=0)
-    with col_t:
-        target_node = st.selectbox("Destination Router (t):", nodes_all, index=len(nodes_all) - 1)
-
-    if source_node == target_node:
-        st.info(f"Source and destination are both **{source_node}** (Total Latency: 0 ms, 0 hops).")
-    elif nx.has_path(G, source_node, target_node):
-        shortest_path = nx.dijkstra_path(G, source=source_node, target=target_node, weight="weight")
-        shortest_dist = nx.dijkstra_path_length(G, source=source_node, target=target_node, weight="weight")
-        path_edges = list(zip(shortest_path[:-1], shortest_path[1:]))
-
-        r1, r2, r3 = st.columns(3)
-        r1.metric("Minimum End-to-End Latency", f"{shortest_dist} ms")
-        r2.metric("Hop Count", f"{len(path_edges)} hops")
-        r3.metric("Optimal Route", " → ".join(shortest_path))
-
-        col_sp_plot, col_sp_table = st.columns([1.45, 1.0])
-        with col_sp_plot:
-            sp_node_colors = []
-            sp_node_borders = []
-            for n in G.nodes():
-                if n == source_node:
-                    sp_node_colors.append("#FEF08A")
-                    sp_node_borders.append("#CA8A04")
-                elif n == target_node:
-                    sp_node_colors.append("#BBF7D0")
-                    sp_node_borders.append("#15803D")
-                elif n in shortest_path:
-                    sp_node_colors.append("#DBEAFE")
-                    sp_node_borders.append("#2563EB")
-                else:
-                    sp_node_colors.append("#F1F5F9")
-                    sp_node_borders.append("#94A3B8")
-
-            fig3 = draw_network(
-                G,
-                highlight_edges=path_edges,
-                highlight_color="#2563EB",
-                node_colors=sp_node_colors,
-                node_edge_colors=sp_node_borders,
-                title=f"Lowest-Latency Route: {source_node} → {target_node} ({shortest_dist} ms)",
-            )
-            st.pyplot(fig3)
-
-        with col_sp_table:
-            st.markdown(f"#### Routing Table from `{source_node}`")
-            lengths, paths = nx.single_source_dijkstra(G, source=source_node, weight="weight")
-            rt_rows = []
-            for dest in nodes_all:
-                if dest in lengths:
-                    rt_rows.append(
-                        {
-                            "Destination": dest,
-                            "Min Latency (ms)": lengths[dest],
-                            "Next Hop": paths[dest][1] if len(paths[dest]) > 1 else "Local",
-                            "Full Path": " → ".join(paths[dest]),
-                        }
-                    )
-                else:
-                    rt_rows.append(
-                        {
-                            "Destination": dest,
-                            "Min Latency (ms)": "∞ (Unreachable)",
-                            "Next Hop": "None",
-                            "Full Path": "No Route",
-                        }
-                    )
-            st.dataframe(pd.DataFrame(rt_rows), use_container_width=True, hide_index=True)
-    else:
-        st.error(
-            f"❌ **Packet Dropped (Destination Unreachable):** No active path exists between **{source_node}** and **{target_node}**."
-        )
-
-# =========================================================
-# TAB 4: Wireless Frequency Assignment (Graph Coloring)
-# =========================================================
-with tab4:
-    st.subheader("Wireless Frequency & Channel Allocation (Graph Coloring)")
-    st.markdown(
-        r"""
-        When adjacent Wi-Fi Access Points or cellular towers broadcast on the same frequency, **co-channel interference** degrades throughput. Modeling each access point as a vertex and overlapping coverage zones as edges reduces channel allocation to **Proper Vertex Coloring**, minimizing the chromatic number $\chi(G)$.
-        """
-    )
-
-    coloring = nx.coloring.greedy_color(G, strategy="largest_first")
-    num_channels = max(coloring.values()) + 1 if coloring else 0
-
-    channel_palette = [
-        ("Channel 1 (2.412 GHz)", "#BFDBFE", "#1D4ED8"),
-        ("Channel 6 (2.437 GHz)", "#BBF7D0", "#15803D"),
-        ("Channel 11 (2.462 GHz)", "#FDE68A", "#B45309"),
-        ("Channel 36 (5.180 GHz)", "#DDD6FE", "#6D28D9"),
-        ("Channel 40 (5.200 GHz)", "#FBCFE8", "#BE185D"),
-        ("Channel 44 (5.220 GHz)", "#FED7AA", "#C2410C"),
-    ]
-
-    ch_col1, ch_col2 = st.columns([1.45, 1.0])
-    with ch_col1:
-        fill_colors = [
-            channel_palette[coloring[n] % len(channel_palette)][1] for n in G.nodes()
-        ]
-        border_colors = [
-            channel_palette[coloring[n] % len(channel_palette)][2] for n in G.nodes()
-        ]
-        fig4 = draw_network(
-            G,
-            node_colors=fill_colors,
-            node_edge_colors=border_colors,
-            title=f"Interference-Free Frequency Assignment ({num_channels} Non-Overlapping Channels Required)",
-        )
-        st.pyplot(fig4)
-
-    with ch_col2:
-        st.metric("Minimum Channels Needed χ(G)", f"{num_channels} Channels")
-        conflicts = sum(1 for u, v in G.edges() if coloring[u] == coloring[v])
-        st.success(f"✅ **Adjacent Channel Conflicts:** {conflicts} (100% interference-free)")
-
-        alloc_rows = [
-            {
-                "Access Point": n,
-                "Neighbors": G.degree[n],
-                "Assigned Frequency": channel_palette[coloring[n] % len(channel_palette)][0],
-            }
-            for n in G.nodes()
-        ]
-        st.dataframe(pd.DataFrame(alloc_rows), use_container_width=True, hide_index=True)
+        <div class="concept-box">
+            <div
