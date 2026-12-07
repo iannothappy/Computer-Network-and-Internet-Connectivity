@@ -2,7 +2,6 @@ import itertools
 import math
 import streamlit as st
 import networkx as nx
-import matplotlib.pyplot as plt
 import pandas as pd
 import pydeck as pdk
 
@@ -206,9 +205,9 @@ TEAM_MEMBERS = [
         "student_id": "021202600039",
         "role": "Lead System Architect & Algorithm Developer",
         "contributions": [
-            "Designed the graph-theoretic computer network models, 3D Java Island satellite backbone, and 3D interactive router topology.",
-            "Implemented Dijkstra's shortest-path routing engine and multi-route comparison logic.",
-            "Built the Graph Neural Network (GNN) multi-hop congestion propagation simulator and mathematical formulations.",
+            "Designed the 3D graph-theoretic computer network models, 3D Java Island satellite backbone, and interactive PyDeck visual architecture.",
+            "Implemented Dijkstra's shortest-path routing engine and multi-route 3D arc comparison logic.",
+            "Built the 3D Graph Neural Network (GNN) multi-hop congestion propagation simulator and mathematical formulations.",
             "Managed GitHub repository integration and Streamlit Community Cloud deployment.",
         ],
     },
@@ -242,7 +241,7 @@ TEAM_MEMBERS = [
 
 
 # ---------------------------------------------------------
-# Graph Construction & 3D / 2D Visualization Helpers
+# Graph Construction & 3D Visualization Helpers (PyDeck)
 # ---------------------------------------------------------
 def create_java_graph(disabled_edges: list[tuple[str, str]] | None = None) -> nx.Graph:
     G = nx.Graph()
@@ -513,27 +512,38 @@ def build_java_3d_deck(
 def build_network_3d_deck(
     G: nx.Graph,
     primary_edges: list[tuple[str, str]] | None = None,
-    primary_rgb: list[int] | None = None,
+    primary_source_rgb: list[int] | None = None,
+    primary_target_rgb: list[int] | None = None,
     secondary_routes: list[tuple[list[tuple[str, str]], list[int]]] | None = None,
+    muted_edges: list[tuple[str, str]] | None = None,
     source_node: str = "",
     target_node: str = "",
+    node_color_map: dict[str, list[int]] | None = None,
+    node_elev_map: dict[str, float] | None = None,
+    node_role_map: dict[str, str] | None = None,
+    primary_edge_label: str = "Active Link",
     pitch_angle: int = 50,
     bearing_angle: int = -14,
     stage_theme: str = "3D Dark Cyber Grid",
 ) -> pdk.Deck:
     """
-    Renders a computer router network as an interactive 3D topology with
-    extruded router towers, glowing 3D packet trajectory arcs, floating
-    latency badges, and a 3D architectural coordinate grid floor.
+    Unified 3D PyDeck renderer for all network graphs (Routing, MST,
+    Graph Coloring, Resilience Audits, Weighted Matrix, and GNN).
     """
-    if primary_rgb is None:
-        primary_rgb = [249, 115, 22, 255]
+    if primary_target_rgb is None:
+        primary_target_rgb = [249, 115, 22, 255]
+    if primary_source_rgb is None:
+        primary_source_rgb = primary_target_rgb
 
     raw_pos = nx.get_node_attributes(G, "pos")
+    if len(raw_pos) != len(G.nodes):
+        raw_pos = nx.spring_layout(G, seed=42)
+
     scale = 0.45
     pos = {n: (x * scale, y * scale) for n, (x, y) in raw_pos.items()}
 
     primary_set = {tuple(sorted(e)) for e in (primary_edges or [])}
+    muted_set = {tuple(sorted(e)) for e in (muted_edges or [])}
     active_nodes = {source_node, target_node}
     for u, v in (primary_edges or []):
         active_nodes.add(u)
@@ -567,8 +577,9 @@ def build_network_3d_deck(
     for gy in [-0.36, -0.20, -0.04, 0.12, 0.28, 0.44]:
         grid_lines.append({"src": [-0.58, gy, 20], "dst": [0.58, gy, 20]})
 
-    # 2. Base Network Links & Floating Latency Labels
+    # 2. Base Network Links, Muted Links & Floating Latency Labels
     base_links = []
+    muted_links = []
     weight_labels = []
     for u, v, d in G.edges(data=True):
         key = tuple(sorted((u, v)))
@@ -583,17 +594,26 @@ def build_network_3d_deck(
             }
         )
 
-        if key not in primary_set and key not in secondary_sets:
+        if key in muted_set:
+            muted_links.append(
+                {
+                    "name": f"Blocked Loop Link: {u} ↔ {v}",
+                    "detail": f"Latency: {w_ms} ms • STP State: Blocking (Redundant Loop Removed)",
+                    "src": [u_x, u_y, 120],
+                    "dst": [v_x, v_y, 120],
+                }
+            )
+        elif key not in primary_set and key not in secondary_sets:
             base_links.append(
                 {
                     "name": f"Link: {u} ↔ {v}",
-                    "detail": f"Propagation Latency: {w_ms} ms • Status: Idle / Standby",
+                    "detail": f"Propagation Latency: {w_ms} ms",
                     "src": [u_x, u_y, 200],
                     "dst": [v_x, v_y, 200],
                 }
             )
 
-    # 3. Secondary Alternative 3D Packet Arcs
+    # 3. Secondary Alternative 3D Arcs
     secondary_arcs = []
     if secondary_routes:
         for r_edges, r_rgb in secondary_routes:
@@ -603,15 +623,15 @@ def build_network_3d_deck(
                 w_ms = G[u][v]["weight"]
                 secondary_arcs.append(
                     {
-                        "name": f"Alternative Hop: {u} → {v}",
-                        "detail": f"Hop Latency: {w_ms} ms",
+                        "name": f"Alternative Path: {u} → {v}",
+                        "detail": f"Link Latency: {w_ms} ms",
                         "src": [u_x, u_y],
                         "dst": [v_x, v_y],
                         "color": r_rgb,
                     }
                 )
 
-    # 4. Primary Highlighted 3D Packet Arcs
+    # 4. Primary Highlighted 3D Arcs
     primary_arcs = []
     for u, v in (primary_edges or []):
         u_x, u_y = pos[u]
@@ -619,11 +639,12 @@ def build_network_3d_deck(
         w_ms = G[u][v]["weight"]
         primary_arcs.append(
             {
-                "name": f"Selected Route Hop: {u} → {v}",
-                "detail": f"Hop Latency: {w_ms} ms • Active Forwarding Path",
+                "name": f"{primary_edge_label}: {u} ↔ {v}",
+                "detail": f"Link Latency: {w_ms} ms",
                 "src": [u_x, u_y],
                 "dst": [v_x, v_y],
-                "color": primary_rgb,
+                "src_color": primary_source_rgb,
+                "dst_color": primary_target_rgb,
             }
         )
 
@@ -632,21 +653,36 @@ def build_network_3d_deck(
     router_labels = []
     for node, (nx_pos, ny_pos) in pos.items():
         deg = G.degree[node]
-        if node == source_node:
+
+        if node_elev_map and node in node_elev_map:
+            elev = node_elev_map[node]
+        elif node == source_node or node == target_node:
             elev = 30000
-            col = [22, 163, 74, 245]
-            role = "Source Router (Ingress)"
-        elif node == target_node:
-            elev = 30000
-            col = [220, 38, 38, 245]
-            role = "Destination Router (Egress)"
         elif node in active_nodes:
             elev = 21000
-            col = primary_rgb
+        else:
+            elev = 14000
+
+        if node_color_map and node in node_color_map:
+            col = node_color_map[node]
+        elif node == source_node:
+            col = [22, 163, 74, 245]
+        elif node == target_node:
+            col = [220, 38, 38, 245]
+        elif node in active_nodes:
+            col = primary_target_rgb
+        else:
+            col = [59, 130, 246, 230] if is_dark else [37, 99, 235, 230]
+
+        if node_role_map and node in node_role_map:
+            role = node_role_map[node]
+        elif node == source_node:
+            role = "Source Router (Ingress)"
+        elif node == target_node:
+            role = "Destination Router (Egress)"
+        elif node in active_nodes:
             role = "Active Transit Switch"
         else:
-            elev = 13500
-            col = [59, 130, 246, 230] if is_dark else [37, 99, 235, 230]
             role = "Network Node"
 
         router_columns.append(
@@ -688,6 +724,19 @@ def build_network_3d_deck(
         ),
     ]
 
+    if muted_links:
+        layers.append(
+            pdk.Layer(
+                "LineLayer",
+                data=muted_links,
+                get_source_position="src",
+                get_target_position="dst",
+                get_color=[100, 116, 139, 95] if is_dark else [148, 163, 184, 120],
+                get_width=2,
+                pickable=True,
+            )
+        )
+
     if base_links:
         layers.append(
             pdk.Layer(
@@ -695,7 +744,7 @@ def build_network_3d_deck(
                 data=base_links,
                 get_source_position="src",
                 get_target_position="dst",
-                get_color=[148, 163, 184, 160] if is_dark else [100, 116, 139, 170],
+                get_color=[148, 163, 184, 175] if is_dark else [100, 116, 139, 185],
                 get_width=2,
                 pickable=True,
             )
@@ -723,10 +772,10 @@ def build_network_3d_deck(
                 data=primary_arcs,
                 get_source_position="src",
                 get_target_position="dst",
-                get_source_color=[34, 197, 94, 255],
-                get_target_color="color",
+                get_source_color="src_color",
+                get_target_color="dst_color",
                 get_width=7,
-                get_height=0.55,
+                get_height=0.52,
                 pickable=True,
             )
         )
@@ -798,127 +847,6 @@ def build_network_3d_deck(
         layers=layers,
         tooltip=tooltip,
     )
-
-
-def render_graph_figure(
-    G: nx.Graph,
-    primary_edges: list[tuple[str, str]] | None = None,
-    primary_color: str = "#F97316",
-    secondary_routes: list[tuple[list[tuple[str, str]], str]] | None = None,
-    dashed_edges: list[tuple[str, str]] | None = None,
-    node_colors: list[str] | str = "#2563EB",
-    node_borders: list[str] | str = "#1E40AF",
-    node_font_color: str = "#0F172A",
-    title: str = "",
-):
-    fig, ax = plt.subplots(figsize=(10.5, 5.0))
-    fig.patch.set_facecolor("#FFFFFF")
-    ax.set_facecolor("#F1F5F9")
-
-    pos = nx.get_node_attributes(G, "pos")
-    if len(pos) != len(G.nodes):
-        pos = nx.spring_layout(G, seed=42)
-
-    primary_set = {tuple(sorted(e)) for e in (primary_edges or [])}
-    dashed_set = {tuple(sorted(e)) for e in (dashed_edges or [])}
-    secondary_sets = set()
-    if secondary_routes:
-        for r_edges, _ in secondary_routes:
-            for e in r_edges:
-                secondary_sets.add(tuple(sorted(e)))
-
-    base_edges = [
-        e
-        for e in G.edges()
-        if tuple(sorted(e)) not in primary_set
-        and tuple(sorted(e)) not in dashed_set
-        and tuple(sorted(e)) not in secondary_sets
-    ]
-
-    nx.draw_networkx_edges(
-        G,
-        pos,
-        edgelist=base_edges,
-        width=1.8,
-        style="dashed",
-        edge_color="#94A3B8",
-        ax=ax,
-    )
-
-    if dashed_edges:
-        nx.draw_networkx_edges(
-            G,
-            pos,
-            edgelist=dashed_edges,
-            width=1.5,
-            style="dotted",
-            edge_color="#CBD5E1",
-            ax=ax,
-        )
-
-    if secondary_routes:
-        for r_edges, r_color in secondary_routes:
-            nx.draw_networkx_edges(
-                G,
-                pos,
-                edgelist=r_edges,
-                width=3.2,
-                alpha=0.75,
-                edge_color=r_color,
-                ax=ax,
-            )
-
-    if primary_edges:
-        nx.draw_networkx_edges(
-            G,
-            pos,
-            edgelist=primary_edges,
-            width=4.6,
-            edge_color=primary_color,
-            ax=ax,
-        )
-
-    nx.draw_networkx_nodes(
-        G,
-        pos,
-        node_size=1250,
-        node_color=node_colors,
-        edgecolors=node_borders,
-        linewidths=2.2,
-        ax=ax,
-    )
-
-    label_pos = {n: (x, y + 0.085) for n, (x, y) in pos.items()}
-    nx.draw_networkx_labels(
-        G,
-        label_pos,
-        font_size=8.8,
-        font_weight="bold",
-        font_color=node_font_color,
-        bbox=dict(boxstyle="round,pad=0.18", fc="#FFFFFF", ec="none", alpha=0.82),
-        ax=ax,
-    )
-
-    raw_weights = nx.get_edge_attributes(G, "weight")
-    formatted_weights = {e: f"{w} ms" for e, w in raw_weights.items()}
-    nx.draw_networkx_edge_labels(
-        G,
-        pos,
-        edge_labels=formatted_weights,
-        font_size=7.8,
-        font_weight="bold",
-        font_color="#1E293B",
-        bbox=dict(boxstyle="round,pad=0.22", fc="#FFFFFF", ec="#CBD5E1", lw=0.9),
-        ax=ax,
-    )
-
-    if title:
-        ax.set_title(title, fontsize=11, fontweight="bold", color="#0F172A", pad=10)
-
-    ax.margins(0.14)
-    ax.axis("off")
-    plt.tight_layout()
-    return fig
 
 
 def compute_top_k_routes(G: nx.Graph, source: str, target: str, k: int = 3):
@@ -995,7 +923,7 @@ with st.sidebar:
 # Persistent Top Header Banner
 # ---------------------------------------------------------
 st.markdown("# 📘 Applications of Graph Theory in Computer Networks")
-st.caption("Case study: 3D network routing, Java Island satellite backbone, and AI-driven network intelligence")
+st.caption("Case study: 3D network routing, 3D Java Island satellite backbone, and 3D AI-driven network intelligence")
 st.divider()
 
 
@@ -1228,9 +1156,9 @@ elif selected_page == "🌐 Network Route Finder":
     routes = compute_top_k_routes(G_route, source_node, target_node, k=num_routes)
 
     net_rgb_palette = [
-        [249, 115, 22, 255],   # Orange
-        [168, 85, 247, 225],   # Purple
-        [20, 184, 166, 225],   # Teal
+        [249, 115, 22, 255],
+        [168, 85, 247, 225],
+        [20, 184, 166, 225],
     ]
 
     if source_node == target_node:
@@ -1288,10 +1216,12 @@ elif selected_page == "🌐 Network Route Finder":
         deck_net = build_network_3d_deck(
             G_route,
             primary_edges=primary_edges,
-            primary_rgb=primary_rgb,
+            primary_source_rgb=[34, 197, 94, 255],
+            primary_target_rgb=primary_rgb,
             secondary_routes=secondary,
             source_node=source_node,
             target_node=target_node,
+            primary_edge_label="Selected Route Hop",
             pitch_angle=net_pitch,
             bearing_angle=net_bearing,
             stage_theme=stage_theme,
@@ -1319,15 +1249,18 @@ elif selected_page == "🌐 Network Route Finder":
 
 
 # =========================================================
-# PAGE 4: RESILIENCE, MST & FREQUENCY COLORING
+# PAGE 4: 3D RESILIENCE, MST & FREQUENCY COLORING
 # =========================================================
 elif selected_page == "🛡️ Resilience, MST & Wi-Fi":
+    st.markdown("## 3D Network Optimization, Frequency Coloring & Resilience")
+
     top_c1, top_c2 = st.columns([1.1, 1.3])
     with top_c1:
         scenario_choice = st.selectbox(
             "Network Topology Scenario",
             list(NETWORK_SCENARIOS.keys()),
             index=0,
+            key="opt3d_scenario",
         )
     base_scenario_G = create_network_graph(scenario_choice)
     with top_c2:
@@ -1335,6 +1268,7 @@ elif selected_page == "🛡️ Resilience, MST & Wi-Fi":
         selected_outages = st.multiselect(
             "Disconnect cables (optional outage simulation)",
             outage_options,
+            key="opt3d_outages",
         )
 
     disabled_pairs = []
@@ -1347,13 +1281,26 @@ elif selected_page == "🛡️ Resilience, MST & Wi-Fi":
         rc1, rc2, rc3 = st.columns(3)
         sc_nodes = list(NETWORK_SCENARIOS[scenario_choice]["nodes"].keys())
         with rc1:
-            add_u = st.selectbox("From Router", sc_nodes, index=0)
+            add_u = st.selectbox("From Router", sc_nodes, index=0, key="opt3d_addu")
         with rc2:
-            add_v = st.selectbox("To Router", sc_nodes, index=len(sc_nodes) - 1)
+            add_v = st.selectbox("To Router", sc_nodes, index=len(sc_nodes) - 1, key="opt3d_addv")
         with rc3:
-            add_w = st.slider("Link Latency (ms)", 1, 20, 4)
-        enable_extra = st.checkbox("Enable custom redundant link")
+            add_w = st.slider("Link Latency (ms)", 1, 20, 4, key="opt3d_addw")
+        enable_extra = st.checkbox("Enable custom redundant link", key="opt3d_addchk")
         extra_tuple = (add_u, add_v, add_w) if (enable_extra and add_u != add_v) else None
+
+    oc1, oc2, oc3 = st.columns([1.0, 1.0, 1.3])
+    with oc1:
+        opt_pitch = st.slider("3D Tilt Angle (Pitch)", 0, 75, 50, key="opt3d_pitch")
+    with oc2:
+        opt_bearing = st.slider("3D Camera Rotation", -60, 60, -14, key="opt3d_bearing")
+    with oc3:
+        opt_theme = st.radio(
+            "**3D Stage Theme**",
+            ["3D Dark Cyber Grid", "3D Light Blueprint Grid"],
+            horizontal=True,
+            key="opt3d_theme",
+        )
 
     G_opt = create_network_graph(scenario_choice, disabled_edges=disabled_pairs, extra_edge=extra_tuple)
 
@@ -1365,14 +1312,15 @@ elif selected_page == "🛡️ Resilience, MST & Wi-Fi":
             "Connectivity & Vulnerability Audit (Bridges & Cut-Vertices)",
         ],
         horizontal=True,
+        key="opt3d_method",
     )
 
     if method_mode == "Minimum Spanning Tree (Loop-Free Backbone)":
         st.markdown(
             """
             <div class="concept-card">
-                <strong>Basic Concept (MST — Kruskal's & Prim's Algorithms):</strong> Redundant physical loops cause broadcast storms in Ethernet networks.
-                An MST selects a cycle-free subset of <strong>|V| − 1</strong> links connecting all routers at the minimum total cabling cost.
+                <strong>Basic Concept (3D MST — Kruskal's & Prim's Algorithms):</strong> Redundant physical loops cause broadcast storms in Ethernet networks.
+                An MST selects a cycle-free subset of <strong>|V| − 1</strong> links connecting all routers at the minimum total cabling cost. Active tree links elevate as glowing green 3D arcs while blocked redundant links remain flat on the floor.
             </div>
             """,
             unsafe_allow_html=True,
@@ -1381,6 +1329,7 @@ elif selected_page == "🛡️ Resilience, MST & Wi-Fi":
             "MST Algorithm",
             ["Kruskal's Algorithm (Edge-Sorted)", "Prim's Algorithm (Vertex-Growing)"],
             horizontal=True,
+            key="opt3d_mst_algo",
         )
         algo_key = "kruskal" if "Kruskal" in algo_choice else "prim"
         mst = nx.minimum_spanning_tree(G_opt, weight="weight", algorithm=algo_key)
@@ -1397,16 +1346,23 @@ elif selected_page == "🛡️ Resilience, MST & Wi-Fi":
             f"(**{saved} ms saved**, {len(blocked_edges)} redundant loop links blocked)"
         )
 
-        fig = render_graph_figure(
+        mst_colors = {n: [16, 185, 129, 240] for n in G_opt.nodes()}
+        mst_roles = {n: "STP Forwarding Switch" for n in G_opt.nodes()}
+        deck_mst = build_network_3d_deck(
             G_opt,
             primary_edges=mst_edges,
-            primary_color="#059669",
-            dashed_edges=blocked_edges,
-            node_colors="#10B981",
-            node_borders="#047857",
+            primary_source_rgb=[16, 185, 129, 255],
+            primary_target_rgb=[5, 150, 105, 255],
+            muted_edges=blocked_edges,
+            node_color_map=mst_colors,
+            node_role_map=mst_roles,
+            primary_edge_label="Active MST Backbone Link",
+            pitch_angle=opt_pitch,
+            bearing_angle=opt_bearing,
+            stage_theme=opt_theme,
         )
-        st.pyplot(fig)
-        plt.close(fig)
+        st.pydeck_chart(deck_mst, use_container_width=True)
+        st.caption("🟢 Glowing Green 3D Arcs = Active Spanning Tree Links | ⬛ Faint Floor Lines = Blocked Redundant Loop Cables")
 
         mst_df = pd.DataFrame(
             [
@@ -1420,8 +1376,8 @@ elif selected_page == "🛡️ Resilience, MST & Wi-Fi":
         st.markdown(
             """
             <div class="concept-card">
-                <strong>Basic Concept (Proper Vertex Coloring & Chromatic Number χ(G)):</strong> Adjacent Wi-Fi Access Points with overlapping coverage cannot share the same frequency channel without co-channel interference.
-                Vertex coloring assigns non-conflicting channels using the minimum number of colors <strong>χ(G)</strong>.
+                <strong>Basic Concept (3D Proper Vertex Coloring & Chromatic Number χ(G)):</strong> Adjacent Wi-Fi Access Points with overlapping coverage cannot share the same frequency channel without co-channel interference.
+                Vertex coloring assigns non-conflicting 3D channel colors using the minimum number of colors <strong>χ(G)</strong>.
             </div>
             """,
             unsafe_allow_html=True,
@@ -1429,34 +1385,45 @@ elif selected_page == "🛡️ Resilience, MST & Wi-Fi":
         coloring = nx.coloring.greedy_color(G_opt, strategy="largest_first")
         num_channels = max(coloring.values()) + 1 if coloring else 0
 
-        palette = [
-            ("Channel 1 (2.412 GHz)", "#2563EB", "#1E40AF"),
-            ("Channel 6 (2.437 GHz)", "#059669", "#065F46"),
-            ("Channel 11 (2.462 GHz)", "#F97316", "#9A3412"),
-            ("Channel 36 (5.180 GHz)", "#7C3AED", "#5B21B6"),
-            ("Channel 40 (5.200 GHz)", "#DB2777", "#9D174D"),
+        channel_palette = [
+            ("Channel 1 (2.412 GHz)", [37, 99, 235, 245]),
+            ("Channel 6 (2.437 GHz)", [5, 150, 105, 245]),
+            ("Channel 11 (2.462 GHz)", [249, 115, 22, 245]),
+            ("Channel 36 (5.180 GHz)", [124, 58, 237, 245]),
+            ("Channel 40 (5.200 GHz)", [219, 39, 119, 245]),
         ]
-        n_fills = [palette[coloring[n] % len(palette)][1] for n in G_opt.nodes()]
-        n_borders = [palette[coloring[n] % len(palette)][2] for n in G_opt.nodes()]
+
+        ap_colors = {}
+        ap_elevs = {}
+        ap_roles = {}
+        for n in G_opt.nodes():
+            ch_name, ch_rgba = channel_palette[coloring[n] % len(channel_palette)]
+            ap_colors[n] = ch_rgba
+            ap_elevs[n] = 15000 + G_opt.degree[n] * 2800
+            ap_roles[n] = f"Assigned: {ch_name}"
 
         st.success(
             f"✅ Interference-Free Frequency Plan: Minimum channels needed **χ(G) = {num_channels} channels** (0 adjacent conflicts)"
         )
 
-        fig = render_graph_figure(
+        deck_color = build_network_3d_deck(
             G_opt,
-            node_colors=n_fills,
-            node_borders=n_borders,
+            node_color_map=ap_colors,
+            node_elev_map=ap_elevs,
+            node_role_map=ap_roles,
+            pitch_angle=opt_pitch,
+            bearing_angle=opt_bearing,
+            stage_theme=opt_theme,
         )
-        st.pyplot(fig)
-        plt.close(fig)
+        st.pydeck_chart(deck_color, use_container_width=True)
+        st.caption("📶 3D Tower Color = Non-Conflicting Wi-Fi Frequency Channel | Tower Height = Overlapping Neighbor Count")
 
         ch_df = pd.DataFrame(
             [
                 {
                     "Access Point": n,
                     "Overlapping Neighbors": G_opt.degree[n],
-                    "Assigned Wi-Fi Channel": palette[coloring[n] % len(palette)][0],
+                    "Assigned Wi-Fi Channel": channel_palette[coloring[n] % len(channel_palette)][0],
                 }
                 for n in G_opt.nodes()
             ]
@@ -1467,7 +1434,7 @@ elif selected_page == "🛡️ Resilience, MST & Wi-Fi":
         st.markdown(
             """
             <div class="concept-card">
-                <strong>Basic Concept (Bridges & Articulation Points):</strong> A <strong>Bridge</strong> is a single cable whose removal splits the network into disconnected subnets.
+                <strong>Basic Concept (3D Bridges & Articulation Points):</strong> A <strong>Bridge</strong> is a single cable whose removal splits the network into disconnected subnets.
                 An <strong>Articulation Point</strong> is a critical router whose failure disconnects parts of the network.
             </div>
             """,
@@ -1485,34 +1452,63 @@ elif selected_page == "🛡️ Resilience, MST & Wi-Fi":
                 f"Critical Bridges = **{len(bridges)}** | Articulation Points = **{len(cut_vertices)}**"
             )
 
-        n_fills = ["#DC2626" if n in cut_vertices else "#2563EB" for n in G_opt.nodes()]
-        n_borders = ["#991B1B" if n in cut_vertices else "#1E40AF" for n in G_opt.nodes()]
-        fig = render_graph_figure(
+        vuln_colors = {}
+        vuln_elevs = {}
+        vuln_roles = {}
+        for n in G_opt.nodes():
+            if n in cut_vertices:
+                vuln_colors[n] = [220, 38, 38, 250]
+                vuln_elevs[n] = 33000
+                vuln_roles[n] = "CRITICAL ARTICULATION POINT (Single Point of Failure)"
+            else:
+                vuln_colors[n] = [59, 130, 246, 230]
+                vuln_elevs[n] = 14000
+                vuln_roles[n] = "Redundant / Non-Critical Node"
+
+        deck_vuln = build_network_3d_deck(
             G_opt,
             primary_edges=bridges,
-            primary_color="#DC2626",
-            node_colors=n_fills,
-            node_borders=n_borders,
-            title="Red Nodes = Articulation Points | Red Links = Critical Bridges",
+            primary_source_rgb=[220, 38, 38, 255],
+            primary_target_rgb=[239, 68, 68, 255],
+            node_color_map=vuln_colors,
+            node_elev_map=vuln_elevs,
+            node_role_map=vuln_roles,
+            primary_edge_label="CRITICAL BRIDGE LINK",
+            pitch_angle=opt_pitch,
+            bearing_angle=opt_bearing,
+            stage_theme=opt_theme,
         )
-        st.pyplot(fig)
-        plt.close(fig)
+        st.pydeck_chart(deck_vuln, use_container_width=True)
+        st.caption("🔴 Tall Red 3D Towers = Articulation Points (Cut-Vertices) | 🔴 Red 3D Arcs = Critical Bridge Cables")
 
 
 # =========================================================
-# PAGE 5: WEIGHTED GRAPH & TYPES OF GRAPHS IN DISCRETE MATH
+# PAGE 5: 3D WEIGHTED GRAPH & TYPES OF GRAPHS IN DISCRETE MATH
 # =========================================================
 elif selected_page == "📊 Graph Types & Matrix":
-    st.markdown("## Weighted Graph of Computer Network")
+    st.markdown("## 3D Weighted Graph of Computer Network")
 
     G_weighted = create_network_graph("University Campus Backbone (8 Nodes)")
     w_nodes = list(G_weighted.nodes())
 
     wc1, wc2 = st.columns(2)
     with wc1:
-        w_from = st.selectbox("From", w_nodes, index=0)
+        w_from = st.selectbox("From", w_nodes, index=0, key="w3d_from")
     with wc2:
-        w_to = st.selectbox("To", w_nodes, index=len(w_nodes) - 1)
+        w_to = st.selectbox("To", w_nodes, index=len(w_nodes) - 1, key="w3d_to")
+
+    ws1, ws2, ws3 = st.columns([1.0, 1.0, 1.3])
+    with ws1:
+        w_pitch = st.slider("3D Tilt Angle (Pitch)", 0, 75, 50, key="w3d_pitch")
+    with ws2:
+        w_bearing = st.slider("3D Camera Rotation", -60, 60, -14, key="w3d_bearing")
+    with ws3:
+        w_theme = st.radio(
+            "**3D Stage Theme**",
+            ["3D Dark Cyber Grid", "3D Light Blueprint Grid"],
+            horizontal=True,
+            key="w3d_theme",
+        )
 
     if w_from == w_to:
         st.write(f"Shortest path: **{w_from}** (0 ms)")
@@ -1523,18 +1519,22 @@ elif selected_page == "📊 Graph Types & Matrix":
         w_path_edges = list(zip(w_path[:-1], w_path[1:]))
         st.write(f"Shortest path: **{' → '.join(w_path)} ({w_dist} ms)**")
 
-    fig_w = render_graph_figure(
+    deck_w = build_network_3d_deck(
         G_weighted,
         primary_edges=w_path_edges,
-        primary_color="#F97316",
-        node_colors="#2563EB",
-        node_borders="#1D4ED8",
+        primary_source_rgb=[34, 197, 94, 255],
+        primary_target_rgb=[249, 115, 22, 255],
+        source_node=w_from,
+        target_node=w_to,
+        primary_edge_label="Weighted Shortest Path Edge",
+        pitch_angle=w_pitch,
+        bearing_angle=w_bearing,
+        stage_theme=w_theme,
     )
-    st.pyplot(fig_w)
-    plt.close(fig_w)
+    st.pydeck_chart(deck_w, use_container_width=True)
 
     degree_summary = " | ".join(f"{n}: {deg}" for n, deg in G_weighted.degree())
-    st.caption(degree_summary)
+    st.caption(f"Vertex Degrees deg(v): {degree_summary}")
 
     with st.expander("View Weighted Adjacency Matrix (Latency in ms)"):
         adj_matrix = nx.to_pandas_adjacency(G_weighted, weight="weight", dtype=int)
@@ -1570,55 +1570,76 @@ elif selected_page == "📊 Graph Types & Matrix":
 
 
 # =========================================================
-# PAGE 6: GRAPH NEURAL NETWORKS (GNN)
+# PAGE 6: 3D GRAPH NEURAL NETWORKS (GNN)
 # =========================================================
 elif selected_page == "🧠 Graph Neural Networks (GNN)":
-    st.markdown("## Graph Neural Networks (GNN): Multi-Hop Congestion Prediction")
+    st.markdown("## 3D Graph Neural Networks (GNN): Multi-Hop Congestion Prediction")
 
     G_gnn = create_network_graph("University Campus Backbone (8 Nodes)")
     gnn_nodes = list(G_gnn.nodes())
 
     gc1, gc2, gc3 = st.columns(3)
     with gc1:
-        focus_router = st.selectbox("Inspect target router", gnn_nodes, index=4)
+        focus_router = st.selectbox("Inspect target router", gnn_nodes, index=4, key="gnn3d_router")
     with gc2:
-        k_layers = st.slider("Message-passing layers (K-hop depth)", min_value=1, max_value=3, value=2)
+        k_layers = st.slider("Message-passing layers (K-hop depth)", min_value=1, max_value=3, value=2, key="gnn3d_k")
     with gc3:
         agg_type = st.selectbox(
             "Aggregation rule",
             ["Mean Neighborhood (GraphSAGE)", "Degree-Normalized (GCN)"],
+            key="gnn3d_agg",
+        )
+
+    gs1, gs2, gs3 = st.columns([1.0, 1.0, 1.3])
+    with gs1:
+        gnn_pitch = st.slider("3D Tilt Angle (Pitch)", 0, 75, 52, key="gnn3d_pitch")
+    with gs2:
+        gnn_bearing = st.slider("3D Camera Rotation", -60, 60, -14, key="gnn3d_bearing")
+    with gs3:
+        gnn_theme = st.radio(
+            "**3D Stage Theme**",
+            ["3D Dark Cyber Grid", "3D Light Blueprint Grid"],
+            horizontal=True,
+            key="gnn3d_theme",
         )
 
     h0_map, hk_map = run_gnn_propagation(G_gnn, k_layers, agg_type)
 
     focus_edges = [(focus_router, nb) for nb in G_gnn.neighbors(focus_router)]
-    gnn_fills = []
-    gnn_borders = []
+    gnn_colors = {}
+    gnn_elevs = {}
+    gnn_roles = {}
     for n in G_gnn.nodes():
         score = hk_map[n]
+        gnn_elevs[n] = int(10000 + score * 32000)
         if n == focus_router:
-            gnn_fills.append("#7C3AED")
-            gnn_borders.append("#4C1D95")
+            gnn_colors[n] = [124, 58, 237, 250]
+            gnn_roles[n] = f"Inspected Target Router • h({k_layers}) = {score}"
         elif score >= 0.65:
-            gnn_fills.append("#DC2626")
-            gnn_borders.append("#991B1B")
+            gnn_colors[n] = [220, 38, 38, 245]
+            gnn_roles[n] = f"High Congestion Risk • h({k_layers}) = {score}"
         elif score >= 0.45:
-            gnn_fills.append("#F59E0B")
-            gnn_borders.append("#B45309")
+            gnn_colors[n] = [245, 158, 11, 245]
+            gnn_roles[n] = f"Moderate Traffic Load • h({k_layers}) = {score}"
         else:
-            gnn_fills.append("#10B981")
-            gnn_borders.append("#065F46")
+            gnn_colors[n] = [16, 185, 129, 245]
+            gnn_roles[n] = f"Healthy Traffic Load • h({k_layers}) = {score}"
 
-    fig_gnn = render_graph_figure(
+    deck_gnn = build_network_3d_deck(
         G_gnn,
         primary_edges=focus_edges,
-        primary_color="#7C3AED",
-        node_colors=gnn_fills,
-        node_borders=gnn_borders,
-        title=f"Purple = Inspected Router ({focus_router}) | Red = High Risk | Amber = Moderate | Green = Healthy",
+        primary_source_rgb=[168, 85, 247, 255],
+        primary_target_rgb=[124, 58, 237, 255],
+        node_color_map=gnn_colors,
+        node_elev_map=gnn_elevs,
+        node_role_map=gnn_roles,
+        primary_edge_label="GNN 1-Hop Message Passing Link",
+        pitch_angle=gnn_pitch,
+        bearing_angle=gnn_bearing,
+        stage_theme=gnn_theme,
     )
-    st.pyplot(fig_gnn)
-    plt.close(fig_gnn)
+    st.pydeck_chart(deck_gnn, use_container_width=True)
+    st.caption(f"🟣 Purple = Inspected Router ({focus_router}) | 🔴 Red = High Risk | 🟠 Amber = Moderate | 🟢 Green = Healthy (Tower Height = Congestion Embedding h({k_layers}))")
 
     st.markdown("### Explanation")
     st.write(
@@ -1675,10 +1696,10 @@ elif selected_page == "🏁 Conclusion":
         """
         <div class="conclusion-box">
             Graph Theory and Graph Neural Networks provide the mathematical backbone of modern computer networks and internet connectivity.
-            By modeling routers and cities as vertices and communication links as weighted edges, we can compute fastest routes across
+            By modeling routers and cities as 3D vertices and communication links as weighted edges, we can compute fastest routes across
             <strong>Java Island</strong> in 3D satellite view and <strong>3D router topologies</strong> with <strong>Dijkstra's Algorithm</strong>, eliminate broadcast storms with
             <strong>Minimum Spanning Trees</strong>, prevent wireless interference via <strong>Graph Coloring</strong>, audit structural weak points,
-            and forecast multi-hop congestion using <strong>Graph Neural Networks</strong>.
+            and forecast multi-hop congestion using <strong>3D Graph Neural Networks</strong>.
         </div>
         """,
         unsafe_allow_html=True,
