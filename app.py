@@ -6,7 +6,7 @@ import pandas as pd
 import pydeck as pdk
 
 # ---------------------------------------------------------
-# Page Configuration & Soft-Light Styling
+# Page Configuration & Black / Orange / White Styling
 # ---------------------------------------------------------
 st.set_page_config(
     page_title="Applications of Graph Theory in Computer Networks",
@@ -18,21 +18,88 @@ st.set_page_config(
 st.markdown(
     """
     <style>
+    /* Main Obsidian Black App Canvas */
     .stApp {
-        background-color: #FFFFFF;
-        color: #1E293B;
+        background: radial-gradient(circle at top right, #1F1209 0%, #0B0B0E 42%, #070709 100%);
+        color: #FFFFFF;
     }
+
+    /* Jet Black Sidebar with Vibrant Orange Border */
     section[data-testid="stSidebar"] {
-        background-color: #F8FAFC;
-        border-right: 1px solid #E2E8F0;
+        background-color: #09090B;
+        border-right: 2px solid #FF6B00;
     }
+    section[data-testid="stSidebar"] * {
+        color: #FFFFFF !important;
+    }
+
+    /* Global Headings & Labels on Dark Canvas */
+    h1, h2, h3, h4 {
+        color: #FFFFFF !important;
+    }
+    [data-testid="stWidgetLabel"] p,
+    [data-testid="stWidgetLabel"] label,
+    [data-testid="stRadio"] label span,
+    [data-testid="stCheckbox"] label span {
+        color: #FFFFFF !important;
+        font-weight: 600 !important;
+    }
+    [data-testid="stCaptionContainer"] p {
+        color: #E4E4E7 !important;
+    }
+    .stMarkdown > div > p,
+    .stMarkdown > div > ul > li {
+        color: #F4F4F5;
+    }
+    .katex {
+        color: #FFFFFF !important;
+    }
+    hr {
+        border-color: #FF6B00 !important;
+        opacity: 0.5;
+    }
+
+    /* Top Orange & Black Hero Banner */
+    .hero-banner {
+        background: linear-gradient(135deg, #FF6B00 0%, #EA580C 52%, #121216 100%);
+        border: 2px solid #FF8C00;
+        border-radius: 16px;
+        padding: 24px 28px;
+        margin-bottom: 14px;
+        box-shadow: 0 8px 24px rgba(255, 107, 0, 0.22);
+    }
+    .hero-banner h1 {
+        margin: 0 0 6px 0 !important;
+        color: #FFFFFF !important;
+        font-size: 2.05rem !important;
+        font-weight: 800 !important;
+        letter-spacing: -0.02em;
+    }
+    .hero-banner p {
+        margin: 0 !important;
+        color: #FFF7ED !important;
+        font-size: 1.02rem;
+        font-weight: 500;
+    }
+
+    /* Crisp White Cards with Black Text & Orange Accents */
     .profile-card {
         background-color: #FFFFFF;
-        border: 1px solid #CBD5E1;
+        border: 2px solid #FF6B00;
+        border-left: 8px solid #FF6B00;
         border-radius: 14px;
         padding: 24px 28px;
         margin-bottom: 20px;
-        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.04);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    }
+    .profile-card h3 {
+        color: #09090B !important;
+        font-weight: 800 !important;
+    }
+    .profile-card p,
+    .profile-card li,
+    .profile-card strong {
+        color: #18181B !important;
     }
     .avatar-circle {
         width: 78px;
@@ -42,36 +109,94 @@ st.markdown(
         align-items: center;
         justify-content: center;
         font-size: 1.65rem;
-        font-weight: 700;
-        color: #FFFFFF;
+        font-weight: 800;
+        color: #FFFFFF !important;
         margin-bottom: 14px;
-        box-shadow: 0 3px 8px rgba(37, 99, 235, 0.22);
+        border: 3px solid #FF6B00;
+        box-shadow: 0 4px 12px rgba(255, 107, 0, 0.35);
     }
+
     .concept-card {
-        background-color: #F8FAFC;
-        border: 1px solid #E2E8F0;
-        border-left: 5px solid #2563EB;
+        background-color: #FFFFFF;
+        border: 1px solid #E4E4E7;
+        border-left: 7px solid #FF6B00;
         border-radius: 10px;
         padding: 16px 20px;
         margin-bottom: 16px;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
     }
+    .concept-card,
+    .concept-card strong {
+        color: #09090B !important;
+    }
+
     .conclusion-box {
         background-color: #FFFFFF;
-        border: 1px solid #CBD5E1;
-        border-radius: 12px;
-        padding: 20px 24px;
-        margin-bottom: 22px;
-        font-size: 1.02rem;
-        line-height: 1.6;
-        color: #1E293B;
-    }
-    .closing-hero {
-        background-color: #F8FAFC;
-        border: 1px solid #E2E8F0;
+        border: 2px solid #FF6B00;
+        border-left: 8px solid #FF6B00;
         border-radius: 14px;
-        padding: 34px 24px;
+        padding: 22px 26px;
+        margin-bottom: 22px;
+        font-size: 1.04rem;
+        line-height: 1.65;
+        color: #09090B !important;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    }
+    .conclusion-box strong {
+        color: #EA580C !important;
+    }
+
+    .closing-hero {
+        background: linear-gradient(135deg, #141418 0%, #1C130D 60%, #FF6B00 165%);
+        border: 2px solid #FF6B00;
+        border-radius: 16px;
+        padding: 36px 24px;
         text-align: center;
         margin: 18px 0 22px 0;
+        box-shadow: 0 8px 24px rgba(255, 107, 0, 0.2);
+    }
+    .closing-hero h3 {
+        color: #FFFFFF !important;
+    }
+    .closing-hero p {
+        color: #FED7AA !important;
+    }
+
+    /* Vibrant Orange Buttons */
+    div.stButton > button[kind="primary"] {
+        background: linear-gradient(135deg, #FF6B00, #EA580C) !important;
+        color: #FFFFFF !important;
+        border: 1px solid #FF8C00 !important;
+        font-weight: 700 !important;
+        border-radius: 10px !important;
+        padding: 0.55rem 1.3rem !important;
+        box-shadow: 0 4px 14px rgba(255, 107, 0, 0.35) !important;
+    }
+    div.stButton > button[kind="primary"]:hover {
+        background: linear-gradient(135deg, #FF8C00, #FF6B00) !important;
+        border-color: #FFFFFF !important;
+    }
+
+    /* Expanders & Alerts */
+    [data-testid="stExpander"] {
+        background-color: #141418 !important;
+        border: 1px solid #FF6B00 !important;
+        border-radius: 10px !important;
+    }
+    [data-testid="stExpander"] summary,
+    [data-testid="stExpander"] summary span {
+        color: #FFFFFF !important;
+        font-weight: 600 !important;
+    }
+    [data-testid="stAlert"] {
+        background-color: #18181B !important;
+        border: 1px solid #FF6B00 !important;
+        border-left: 6px solid #FF6B00 !important;
+        border-radius: 10px !important;
+    }
+    [data-testid="stAlert"] p,
+    [data-testid="stAlert"] strong {
+        color: #FFFFFF !important;
     }
     </style>
     """,
@@ -201,7 +326,7 @@ TEAM_MEMBERS = [
     {
         "name": "El Farrel Zemoraino",
         "initials": "EZ",
-        "gradient": "linear-gradient(135deg, #2563EB, #1D4ED8)",
+        "gradient": "linear-gradient(135deg, #FF6B00, #EA580C)",
         "student_id": "021202600039",
         "role": "Lead System Architect & Algorithm Developer",
         "contributions": [
@@ -214,7 +339,7 @@ TEAM_MEMBERS = [
     {
         "name": "Ilyas Syuhada Riswandi",
         "initials": "IR",
-        "gradient": "linear-gradient(135deg, #0D9488, #0F766E)",
+        "gradient": "linear-gradient(135deg, #09090B 0%, #FF6B00 100%)",
         "student_id": "021202600043",
         "role": "Network Optimization & Spanning Tree Analyst",
         "contributions": [
@@ -227,7 +352,7 @@ TEAM_MEMBERS = [
     {
         "name": "Kiara Dias Agustin",
         "initials": "KA",
-        "gradient": "linear-gradient(135deg, #4F46E5, #4338CA)",
+        "gradient": "linear-gradient(135deg, #09090B, #27272A)",
         "student_id": "021202600005",
         "role": "Wireless Channel Modeling & Quality Assurance",
         "contributions": [
@@ -290,7 +415,7 @@ def build_java_3d_deck(
     map_style_choice: str = "Satellite Imagery (3D)",
 ) -> pdk.Deck:
     if primary_rgb is None:
-        primary_rgb = [249, 115, 22, 255]
+        primary_rgb = [255, 107, 0, 255]
 
     pos = nx.get_node_attributes(G, "pos")
     primary_set = {tuple(sorted(e)) for e in (primary_edges or [])}
@@ -358,19 +483,19 @@ def build_java_3d_deck(
         deg = G.degree[city]
         if city == origin_city:
             elevation = 46000
-            color = [22, 163, 74, 245]
-            role_label = "Origin City Node"
+            color = [255, 255, 255, 255]
+            role_label = "Origin City Node (White Tower)"
         elif city == dest_city:
             elevation = 46000
-            color = [220, 38, 38, 245]
-            role_label = "Destination City Node"
+            color = [255, 107, 0, 255]
+            role_label = "Destination City Node (Orange Tower)"
         elif city in active_path_nodes:
             elevation = 32000
-            color = primary_rgb
+            color = [251, 146, 60, 245]
             role_label = "Active Transit Hub"
         else:
             elevation = 18000
-            color = [37, 99, 235, 225]
+            color = [24, 24, 27, 235]
             role_label = "Java Backbone Node"
 
         city_records.append(
@@ -403,7 +528,7 @@ def build_java_3d_deck(
             )
         )
         deck_map_style = None
-    elif map_style_choice == "Dark Satellite Relief (3D)":
+    elif map_style_choice == "Dark Obsidian Relief (3D)":
         deck_map_style = "dark"
     else:
         deck_map_style = "light"
@@ -415,7 +540,7 @@ def build_java_3d_deck(
                 data=base_link_records,
                 get_source_position="src",
                 get_target_position="dst",
-                get_color=[226, 232, 240, 150],
+                get_color=[255, 255, 255, 145],
                 get_width=2,
                 pickable=True,
             )
@@ -443,7 +568,7 @@ def build_java_3d_deck(
                 data=primary_arc_records,
                 get_source_position="src",
                 get_target_position="dst",
-                get_source_color=[34, 197, 94, 255],
+                get_source_color=[255, 255, 255, 255],
                 get_target_color="color",
                 get_width=7,
                 get_height=0.55,
@@ -474,9 +599,9 @@ def build_java_3d_deck(
             get_text="name",
             get_size=13,
             get_color=[255, 255, 255, 255],
-            get_background_color=[15, 23, 42, 205],
+            get_background_color=[9, 9, 11, 225],
             background=True,
-            background_padding=[4, 2, 4, 2],
+            background_padding=[5, 2, 5, 2],
             billboard=True,
         )
     )
@@ -492,9 +617,9 @@ def build_java_3d_deck(
     tooltip = {
         "html": "<b>{name}</b><br/>{detail}",
         "style": {
-            "backgroundColor": "#0F172A",
-            "color": "#F8FAFC",
-            "border": "1px solid #334155",
+            "backgroundColor": "#09090B",
+            "color": "#FFFFFF",
+            "border": "1px solid #FF6B00",
             "borderRadius": "8px",
             "padding": "8px 12px",
             "fontSize": "13px",
@@ -524,16 +649,16 @@ def build_network_3d_deck(
     primary_edge_label: str = "Active Link",
     pitch_angle: int = 50,
     bearing_angle: int = -14,
-    stage_theme: str = "3D Dark Cyber Grid",
+    stage_theme: str = "3D Obsidian & Orange Grid",
 ) -> pdk.Deck:
     """
-    Unified 3D PyDeck renderer for all network graphs (Routing, MST,
-    Graph Coloring, Resilience Audits, Weighted Matrix, and GNN).
+    Unified 3D PyDeck renderer themed in Black, Orange, and White for all
+    network topologies (Routing, MST, Graph Coloring, Resilience, Matrix, GNN).
     """
     if primary_target_rgb is None:
-        primary_target_rgb = [249, 115, 22, 255]
+        primary_target_rgb = [255, 107, 0, 255]
     if primary_source_rgb is None:
-        primary_source_rgb = primary_target_rgb
+        primary_source_rgb = [255, 255, 255, 255]
 
     raw_pos = nx.get_node_attributes(G, "pos")
     if len(raw_pos) != len(G.nodes):
@@ -555,7 +680,7 @@ def build_network_3d_deck(
             for e in r_edges:
                 secondary_sets.add(tuple(sorted(e)))
 
-    is_dark = stage_theme == "3D Dark Cyber Grid"
+    is_dark = stage_theme == "3D Obsidian & Orange Grid"
 
     # 1. 3D Floor Platform & Architectural Coordinate Grid
     floor_poly = [
@@ -566,8 +691,8 @@ def build_network_3d_deck(
                 [0.58, 0.56, 0],
                 [-0.58, 0.56, 0],
             ],
-            "fill": [15, 23, 42, 245] if is_dark else [241, 245, 249, 255],
-            "line": [51, 65, 85, 220] if is_dark else [203, 213, 225, 255],
+            "fill": [10, 10, 14, 250] if is_dark else [255, 255, 255, 255],
+            "line": [255, 107, 0, 240],
         }
     ]
 
@@ -666,20 +791,20 @@ def build_network_3d_deck(
         if node_color_map and node in node_color_map:
             col = node_color_map[node]
         elif node == source_node:
-            col = [22, 163, 74, 245]
+            col = [255, 255, 255, 255]
         elif node == target_node:
-            col = [220, 38, 38, 245]
+            col = [255, 107, 0, 255]
         elif node in active_nodes:
-            col = primary_target_rgb
+            col = [251, 146, 60, 245]
         else:
-            col = [59, 130, 246, 230] if is_dark else [37, 99, 235, 230]
+            col = [39, 39, 42, 240] if is_dark else [24, 24, 27, 235]
 
         if node_role_map and node in node_role_map:
             role = node_role_map[node]
         elif node == source_node:
-            role = "Source Router (Ingress)"
+            role = "Source Router (White Tower)"
         elif node == target_node:
-            role = "Destination Router (Egress)"
+            role = "Destination Router (Orange Tower)"
         elif node in active_nodes:
             role = "Active Transit Switch"
         else:
@@ -719,7 +844,7 @@ def build_network_3d_deck(
             data=grid_lines,
             get_source_position="src",
             get_target_position="dst",
-            get_color=[51, 65, 85, 110] if is_dark else [203, 213, 225, 170],
+            get_color=[255, 107, 0, 65] if is_dark else [255, 107, 0, 95],
             get_width=1,
         ),
     ]
@@ -731,7 +856,7 @@ def build_network_3d_deck(
                 data=muted_links,
                 get_source_position="src",
                 get_target_position="dst",
-                get_color=[100, 116, 139, 95] if is_dark else [148, 163, 184, 120],
+                get_color=[113, 113, 122, 95] if is_dark else [161, 161, 170, 120],
                 get_width=2,
                 pickable=True,
             )
@@ -744,7 +869,7 @@ def build_network_3d_deck(
                 data=base_links,
                 get_source_position="src",
                 get_target_position="dst",
-                get_color=[148, 163, 184, 175] if is_dark else [100, 116, 139, 185],
+                get_color=[255, 255, 255, 135] if is_dark else [24, 24, 27, 145],
                 get_width=2,
                 pickable=True,
             )
@@ -800,8 +925,8 @@ def build_network_3d_deck(
                 get_position="position",
                 get_text="text",
                 get_size=11,
-                get_color=[226, 232, 240, 245] if is_dark else [30, 41, 59, 245],
-                get_background_color=[30, 41, 59, 200] if is_dark else [255, 255, 255, 225],
+                get_color=[255, 255, 255, 245] if is_dark else [9, 9, 11, 245],
+                get_background_color=[24, 24, 27, 215] if is_dark else [255, 247, 237, 235],
                 background=True,
                 background_padding=[3, 1, 3, 1],
                 billboard=True,
@@ -813,7 +938,7 @@ def build_network_3d_deck(
                 get_text="name",
                 get_size=13,
                 get_color=[255, 255, 255, 255],
-                get_background_color=[15, 23, 42, 220],
+                get_background_color=[255, 107, 0, 235],
                 background=True,
                 background_padding=[5, 2, 5, 2],
                 billboard=True,
@@ -832,9 +957,9 @@ def build_network_3d_deck(
     tooltip = {
         "html": "<b>{name}</b><br/>{detail}",
         "style": {
-            "backgroundColor": "#0F172A",
-            "color": "#F8FAFC",
-            "border": "1px solid #334155",
+            "backgroundColor": "#09090B",
+            "color": "#FFFFFF",
+            "border": "1px solid #FF6B00",
             "borderRadius": "8px",
             "padding": "8px 12px",
             "fontSize": "13px",
@@ -904,7 +1029,7 @@ def run_gnn_propagation(G: nx.Graph, num_layers: int, aggregation: str):
 # Sidebar Navigation Menu
 # ---------------------------------------------------------
 with st.sidebar:
-    st.markdown("## Menu")
+    st.markdown("## 🟧 Menu")
     selected_page = st.radio(
         "Navigate Presentation Sections",
         [
@@ -920,11 +1045,17 @@ with st.sidebar:
     )
 
 # ---------------------------------------------------------
-# Persistent Top Header Banner
+# Persistent Orange / Black / White Header Banner
 # ---------------------------------------------------------
-st.markdown("# 📘 Applications of Graph Theory in Computer Networks")
-st.caption("Case study: 3D network routing, 3D Java Island satellite backbone, and 3D AI-driven network intelligence")
-st.divider()
+st.markdown(
+    """
+    <div class="hero-banner">
+        <h1>📘 Applications of Graph Theory in Computer Networks</h1>
+        <p>Case study: 3D network routing, 3D Java Island satellite backbone, and 3D AI-driven network intelligence</p>
+    </div>
+    """,
+    unsafe_allow_html=True,
+)
 
 
 # =========================================================
@@ -941,11 +1072,11 @@ if selected_page == "👥 Team Profiles":
                 <div class="avatar-circle" style="background: {member['gradient']};">
                     {member['initials']}
                 </div>
-                <h3 style="margin: 0 0 6px 0; color: #0F172A;">{member['name']}</h3>
-                <p style="margin: 0 0 4px 0; color: #334155;"><strong>Student ID:</strong> {member['student_id']}</p>
-                <p style="margin: 0 0 12px 0; color: #334155;"><strong>Role:</strong> {member['role']}</p>
-                <p style="margin: 0 0 6px 0; color: #0F172A;"><strong>Contributions:</strong></p>
-                <ul style="margin: 0; padding-left: 20px; color: #334155; line-height: 1.65;">
+                <h3 style="margin: 0 0 6px 0;">{member['name']}</h3>
+                <p style="margin: 0 0 4px 0;"><strong>Student ID:</strong> {member['student_id']}</p>
+                <p style="margin: 0 0 12px 0;"><strong>Role:</strong> {member['role']}</p>
+                <p style="margin: 0 0 6px 0;"><strong>Contributions:</strong></p>
+                <ul style="margin: 0; padding-left: 20px; line-height: 1.65;">
                     {bullets_html}
                 </ul>
             </div>
@@ -994,7 +1125,7 @@ elif selected_page == "🗺️ Java Island Shortest Path":
     with ctrl_m1:
         map_style_choice = st.radio(
             "**3D Map Style**",
-            ["Satellite Imagery (3D)", "Dark Satellite Relief (3D)", "Light Terrain (3D)"],
+            ["Satellite Imagery (3D)", "Dark Obsidian Relief (3D)", "Light Terrain (3D)"],
             horizontal=True,
             key="java_map_style",
         )
@@ -1045,9 +1176,9 @@ elif selected_page == "🗺️ Java Island Shortest Path":
 
         j_sel_idx = j_labels.index(j_selected_label)
         j_rgb_palette = [
-            [249, 115, 22, 255],
-            [168, 85, 247, 220],
-            [20, 184, 166, 220],
+            [255, 107, 0, 255],     # Vibrant Orange
+            [255, 255, 255, 225],   # Pure White
+            [251, 191, 36, 225],    # Warm Amber-Gold
         ]
 
         j_primary_edges = java_routes[j_sel_idx]["edges"]
@@ -1071,7 +1202,7 @@ elif selected_page == "🗺️ Java Island Shortest Path":
             map_style_choice=map_style_choice,
         )
         st.pydeck_chart(deck_java, use_container_width=True)
-        st.caption("🟢 Green 3D Tower = Origin City | 🔴 Red 3D Tower = Destination City | 🟠 Orange 3D Arc = Selected Shortest Path (Hover or drag to orbit in 3D)")
+        st.caption("⬜ White 3D Tower = Origin City | 🟧 Orange 3D Tower = Destination City | 🟧 Orange 3D Arc = Selected Shortest Path (Hover or drag to orbit in 3D)")
 
         java_comp_df = pd.DataFrame(
             [
@@ -1140,7 +1271,7 @@ elif selected_page == "🌐 Network Route Finder":
     with t1:
         stage_theme = st.radio(
             "**3D Stage Theme**",
-            ["3D Dark Cyber Grid", "3D Light Blueprint Grid"],
+            ["3D Obsidian & Orange Grid", "3D Pure White & Orange Grid"],
             horizontal=True,
             key="net3d_theme",
         )
@@ -1156,9 +1287,9 @@ elif selected_page == "🌐 Network Route Finder":
     routes = compute_top_k_routes(G_route, source_node, target_node, k=num_routes)
 
     net_rgb_palette = [
-        [249, 115, 22, 255],
-        [168, 85, 247, 225],
-        [20, 184, 166, 225],
+        [255, 107, 0, 255],     # Vibrant Orange
+        [255, 255, 255, 225],   # Pure White
+        [251, 191, 36, 225],    # Warm Amber-Gold
     ]
 
     if source_node == target_node:
@@ -1216,7 +1347,7 @@ elif selected_page == "🌐 Network Route Finder":
         deck_net = build_network_3d_deck(
             G_route,
             primary_edges=primary_edges,
-            primary_source_rgb=[34, 197, 94, 255],
+            primary_source_rgb=[255, 255, 255, 255],
             primary_target_rgb=primary_rgb,
             secondary_routes=secondary,
             source_node=source_node,
@@ -1227,7 +1358,7 @@ elif selected_page == "🌐 Network Route Finder":
             stage_theme=stage_theme,
         )
         st.pydeck_chart(deck_net, use_container_width=True)
-        st.caption("🟢 Green 3D Tower = Source Router | 🔴 Red 3D Tower = Destination Router | 🟠 Orange 3D Arc = Selected Shortest Path (Hover or drag to orbit in 3D)")
+        st.caption("⬜ White 3D Tower = Source Router | 🟧 Orange 3D Tower = Destination Router | 🟧 Orange 3D Arc = Selected Shortest Path (Hover or drag to orbit in 3D)")
 
         comp_df = pd.DataFrame(
             [
@@ -1297,7 +1428,7 @@ elif selected_page == "🛡️ Resilience, MST & Wi-Fi":
     with oc3:
         opt_theme = st.radio(
             "**3D Stage Theme**",
-            ["3D Dark Cyber Grid", "3D Light Blueprint Grid"],
+            ["3D Obsidian & Orange Grid", "3D Pure White & Orange Grid"],
             horizontal=True,
             key="opt3d_theme",
         )
@@ -1320,7 +1451,7 @@ elif selected_page == "🛡️ Resilience, MST & Wi-Fi":
             """
             <div class="concept-card">
                 <strong>Basic Concept (3D MST — Kruskal's & Prim's Algorithms):</strong> Redundant physical loops cause broadcast storms in Ethernet networks.
-                An MST selects a cycle-free subset of <strong>|V| − 1</strong> links connecting all routers at the minimum total cabling cost. Active tree links elevate as glowing green 3D arcs while blocked redundant links remain flat on the floor.
+                An MST selects a cycle-free subset of <strong>|V| − 1</strong> links connecting all routers at the minimum total cabling cost. Active tree links elevate as glowing orange 3D arcs while blocked redundant links remain flat on the floor.
             </div>
             """,
             unsafe_allow_html=True,
@@ -1346,13 +1477,13 @@ elif selected_page == "🛡️ Resilience, MST & Wi-Fi":
             f"(**{saved} ms saved**, {len(blocked_edges)} redundant loop links blocked)"
         )
 
-        mst_colors = {n: [16, 185, 129, 240] for n in G_opt.nodes()}
+        mst_colors = {n: [255, 255, 255, 250] for n in G_opt.nodes()}
         mst_roles = {n: "STP Forwarding Switch" for n in G_opt.nodes()}
         deck_mst = build_network_3d_deck(
             G_opt,
             primary_edges=mst_edges,
-            primary_source_rgb=[16, 185, 129, 255],
-            primary_target_rgb=[5, 150, 105, 255],
+            primary_source_rgb=[255, 255, 255, 255],
+            primary_target_rgb=[255, 107, 0, 255],
             muted_edges=blocked_edges,
             node_color_map=mst_colors,
             node_role_map=mst_roles,
@@ -1362,7 +1493,7 @@ elif selected_page == "🛡️ Resilience, MST & Wi-Fi":
             stage_theme=opt_theme,
         )
         st.pydeck_chart(deck_mst, use_container_width=True)
-        st.caption("🟢 Glowing Green 3D Arcs = Active Spanning Tree Links | ⬛ Faint Floor Lines = Blocked Redundant Loop Cables")
+        st.caption("🟧 Glowing Orange 3D Arcs = Active Spanning Tree Links | ⬛ Faint Floor Lines = Blocked Redundant Loop Cables")
 
         mst_df = pd.DataFrame(
             [
@@ -1386,11 +1517,11 @@ elif selected_page == "🛡️ Resilience, MST & Wi-Fi":
         num_channels = max(coloring.values()) + 1 if coloring else 0
 
         channel_palette = [
-            ("Channel 1 (2.412 GHz)", [37, 99, 235, 245]),
-            ("Channel 6 (2.437 GHz)", [5, 150, 105, 245]),
-            ("Channel 11 (2.462 GHz)", [249, 115, 22, 245]),
-            ("Channel 36 (5.180 GHz)", [124, 58, 237, 245]),
-            ("Channel 40 (5.200 GHz)", [219, 39, 119, 245]),
+            ("Channel 1 (2.412 GHz)", [255, 107, 0, 255]),     # Vibrant Orange
+            ("Channel 6 (2.437 GHz)", [255, 255, 255, 255]),   # Pure White
+            ("Channel 11 (2.462 GHz)", [39, 39, 42, 250]),     # Charcoal Black
+            ("Channel 36 (5.180 GHz)", [251, 191, 36, 250]),   # Warm Amber
+            ("Channel 40 (5.200 GHz)", [154, 52, 18, 250]),    # Burnt Rust Orange
         ]
 
         ap_colors = {}
@@ -1416,7 +1547,7 @@ elif selected_page == "🛡️ Resilience, MST & Wi-Fi":
             stage_theme=opt_theme,
         )
         st.pydeck_chart(deck_color, use_container_width=True)
-        st.caption("📶 3D Tower Color = Non-Conflicting Wi-Fi Frequency Channel | Tower Height = Overlapping Neighbor Count")
+        st.caption("🟧⬜⬛ 3D Tower Color = Non-Conflicting Wi-Fi Frequency Channel | Tower Height = Overlapping Neighbor Count")
 
         ch_df = pd.DataFrame(
             [
@@ -1457,19 +1588,19 @@ elif selected_page == "🛡️ Resilience, MST & Wi-Fi":
         vuln_roles = {}
         for n in G_opt.nodes():
             if n in cut_vertices:
-                vuln_colors[n] = [220, 38, 38, 250]
+                vuln_colors[n] = [255, 107, 0, 255]
                 vuln_elevs[n] = 33000
                 vuln_roles[n] = "CRITICAL ARTICULATION POINT (Single Point of Failure)"
             else:
-                vuln_colors[n] = [59, 130, 246, 230]
+                vuln_colors[n] = [255, 255, 255, 240]
                 vuln_elevs[n] = 14000
                 vuln_roles[n] = "Redundant / Non-Critical Node"
 
         deck_vuln = build_network_3d_deck(
             G_opt,
             primary_edges=bridges,
-            primary_source_rgb=[220, 38, 38, 255],
-            primary_target_rgb=[239, 68, 68, 255],
+            primary_source_rgb=[255, 107, 0, 255],
+            primary_target_rgb=[255, 255, 255, 255],
             node_color_map=vuln_colors,
             node_elev_map=vuln_elevs,
             node_role_map=vuln_roles,
@@ -1479,7 +1610,7 @@ elif selected_page == "🛡️ Resilience, MST & Wi-Fi":
             stage_theme=opt_theme,
         )
         st.pydeck_chart(deck_vuln, use_container_width=True)
-        st.caption("🔴 Tall Red 3D Towers = Articulation Points (Cut-Vertices) | 🔴 Red 3D Arcs = Critical Bridge Cables")
+        st.caption("🟧 Tall Orange 3D Towers = Articulation Points (Cut-Vertices) | 🟧⬜ Glowing 3D Arcs = Critical Bridge Cables")
 
 
 # =========================================================
@@ -1505,7 +1636,7 @@ elif selected_page == "📊 Graph Types & Matrix":
     with ws3:
         w_theme = st.radio(
             "**3D Stage Theme**",
-            ["3D Dark Cyber Grid", "3D Light Blueprint Grid"],
+            ["3D Obsidian & Orange Grid", "3D Pure White & Orange Grid"],
             horizontal=True,
             key="w3d_theme",
         )
@@ -1522,8 +1653,8 @@ elif selected_page == "📊 Graph Types & Matrix":
     deck_w = build_network_3d_deck(
         G_weighted,
         primary_edges=w_path_edges,
-        primary_source_rgb=[34, 197, 94, 255],
-        primary_target_rgb=[249, 115, 22, 255],
+        primary_source_rgb=[255, 255, 255, 255],
+        primary_target_rgb=[255, 107, 0, 255],
         source_node=w_from,
         target_node=w_to,
         primary_edge_label="Weighted Shortest Path Edge",
@@ -1598,7 +1729,7 @@ elif selected_page == "🧠 Graph Neural Networks (GNN)":
     with gs3:
         gnn_theme = st.radio(
             "**3D Stage Theme**",
-            ["3D Dark Cyber Grid", "3D Light Blueprint Grid"],
+            ["3D Obsidian & Orange Grid", "3D Pure White & Orange Grid"],
             horizontal=True,
             key="gnn3d_theme",
         )
@@ -1613,23 +1744,23 @@ elif selected_page == "🧠 Graph Neural Networks (GNN)":
         score = hk_map[n]
         gnn_elevs[n] = int(10000 + score * 32000)
         if n == focus_router:
-            gnn_colors[n] = [124, 58, 237, 250]
+            gnn_colors[n] = [255, 255, 255, 255]
             gnn_roles[n] = f"Inspected Target Router • h({k_layers}) = {score}"
         elif score >= 0.65:
-            gnn_colors[n] = [220, 38, 38, 245]
+            gnn_colors[n] = [255, 107, 0, 255]
             gnn_roles[n] = f"High Congestion Risk • h({k_layers}) = {score}"
         elif score >= 0.45:
-            gnn_colors[n] = [245, 158, 11, 245]
+            gnn_colors[n] = [251, 191, 36, 245]
             gnn_roles[n] = f"Moderate Traffic Load • h({k_layers}) = {score}"
         else:
-            gnn_colors[n] = [16, 185, 129, 245]
+            gnn_colors[n] = [39, 39, 42, 240]
             gnn_roles[n] = f"Healthy Traffic Load • h({k_layers}) = {score}"
 
     deck_gnn = build_network_3d_deck(
         G_gnn,
         primary_edges=focus_edges,
-        primary_source_rgb=[168, 85, 247, 255],
-        primary_target_rgb=[124, 58, 237, 255],
+        primary_source_rgb=[255, 255, 255, 255],
+        primary_target_rgb=[255, 107, 0, 255],
         node_color_map=gnn_colors,
         node_elev_map=gnn_elevs,
         node_role_map=gnn_roles,
@@ -1639,7 +1770,7 @@ elif selected_page == "🧠 Graph Neural Networks (GNN)":
         stage_theme=gnn_theme,
     )
     st.pydeck_chart(deck_gnn, use_container_width=True)
-    st.caption(f"🟣 Purple = Inspected Router ({focus_router}) | 🔴 Red = High Risk | 🟠 Amber = Moderate | 🟢 Green = Healthy (Tower Height = Congestion Embedding h({k_layers}))")
+    st.caption(f"⬜ White = Inspected Router ({focus_router}) | 🟧 Vibrant Orange = High Risk | 🟨 Amber = Moderate | ⬛ Charcoal Black = Healthy (Tower Height = Congestion Embedding h({k_layers}))")
 
     st.markdown("### Explanation")
     st.write(
@@ -1708,10 +1839,10 @@ elif selected_page == "🏁 Conclusion":
     st.markdown(
         """
         <div class="closing-hero">
-            <div style="font-size: 2.3rem; margin-bottom: 10px;">🌐 📡 🧠</div>
-            <h3 style="margin: 0 0 8px 0; color: #0F172A;">Thank you for watching our graph story!</h3>
-            <p style="margin: 0 0 4px 0; color: #475569;">Every router needs a connection, and we're happy we connected with you 🤝</p>
-            <p style="margin: 0; color: #475569;">Our network keeps your packets flying at light speed ⚡</p>
+            <div style="font-size: 2.3rem; margin-bottom: 10px;">🟧 🌐 📡 🧠</div>
+            <h3 style="margin: 0 0 8px 0;">Thank you for watching our graph story!</h3>
+            <p style="margin: 0 0 4px 0;">Every router needs a connection, and we're happy we connected with you 🤝</p>
+            <p style="margin: 0;">Our network keeps your packets flying at light speed ⚡</p>
         </div>
         """,
         unsafe_allow_html=True,
