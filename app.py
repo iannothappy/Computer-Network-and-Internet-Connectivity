@@ -3,8 +3,8 @@ import math
 import streamlit as st
 import networkx as nx
 import matplotlib.pyplot as plt
-from matplotlib.patches import Polygon
 import pandas as pd
+import pydeck as pdk
 
 # ---------------------------------------------------------
 # Page Configuration & Soft-Light Styling
@@ -80,46 +80,22 @@ st.markdown(
 )
 
 # ---------------------------------------------------------
-# Java Island Inter-City Fiber & Highway Network Data
+# Java Island Inter-City Fiber & Highway Network Data (GPS [lon, lat])
 # ---------------------------------------------------------
-JAVA_ISLAND_COASTLINE = [
-    (105.35, -6.38),
-    (105.85, -5.95),
-    (106.85, -6.08),
-    (107.80, -6.22),
-    (108.58, -6.68),
-    (109.65, -6.82),
-    (110.45, -6.92),
-    (110.85, -6.45),
-    (111.65, -6.72),
-    (112.75, -7.15),
-    (113.30, -7.65),
-    (114.42, -7.75),
-    (114.48, -8.45),
-    (113.55, -8.40),
-    (112.60, -8.35),
-    (111.45, -8.25),
-    (110.35, -8.02),
-    (109.10, -7.78),
-    (107.75, -7.55),
-    (106.45, -7.35),
-    (105.55, -6.85),
-]
-
 JAVA_CITIES = {
-    "Serang": (106.15, -6.12),
-    "Jakarta": (106.85, -6.20),
-    "Bogor": (106.80, -6.60),
-    "Bandung": (107.61, -6.91),
-    "Cirebon": (108.55, -6.73),
-    "Purwokerto": (109.24, -7.42),
-    "Semarang": (110.42, -6.97),
-    "Yogyakarta": (110.37, -7.80),
-    "Surakarta": (110.82, -7.57),
-    "Madiun": (111.52, -7.63),
-    "Surabaya": (112.75, -7.25),
-    "Malang": (112.63, -7.98),
-    "Banyuwangi": (114.37, -8.22),
+    "Serang": (106.1502, -6.1149),
+    "Jakarta": (106.8456, -6.2088),
+    "Bogor": (106.7972, -6.5971),
+    "Bandung": (107.6191, -6.9175),
+    "Cirebon": (108.5523, -6.7320),
+    "Purwokerto": (109.2469, -7.4243),
+    "Semarang": (110.4203, -6.9667),
+    "Yogyakarta": (110.3695, -7.7956),
+    "Surakarta": (110.8243, -7.5755),
+    "Madiun": (111.5239, -7.6298),
+    "Surabaya": (112.7521, -7.2575),
+    "Malang": (112.6326, -7.9666),
+    "Banyuwangi": (114.3691, -8.2191),
 }
 
 # Edges: (City A, City B, Distance in km)
@@ -230,7 +206,7 @@ TEAM_MEMBERS = [
         "student_id": "021202600039",
         "role": "Lead System Architect & Algorithm Developer",
         "contributions": [
-            "Designed the graph-theoretic computer network models, Java Island inter-city backbone, and interactive Streamlit architecture.",
+            "Designed the graph-theoretic computer network models, 3D Java Island satellite backbone, and interactive Streamlit architecture.",
             "Implemented Dijkstra's shortest-path routing engine and multi-route comparison logic.",
             "Built the Graph Neural Network (GNN) multi-hop congestion propagation simulator and mathematical formulations.",
             "Managed GitHub repository integration and Streamlit Community Cloud deployment.",
@@ -266,7 +242,7 @@ TEAM_MEMBERS = [
 
 
 # ---------------------------------------------------------
-# Graph Construction & Visualization Helpers
+# Graph Construction & 3D / 2D Visualization Helpers
 # ---------------------------------------------------------
 def create_java_graph(disabled_edges: list[tuple[str, str]] | None = None) -> nx.Graph:
     G = nx.Graph()
@@ -303,148 +279,245 @@ def create_network_graph(
     return G
 
 
-def render_java_map_figure(
+def build_java_3d_deck(
     G: nx.Graph,
     primary_edges: list[tuple[str, str]] | None = None,
-    primary_color: str = "#F97316",
-    secondary_routes: list[tuple[list[tuple[str, str]], str]] | None = None,
+    primary_rgb: list[int] | None = None,
+    secondary_routes: list[tuple[list[tuple[str, str]], list[int]]] | None = None,
     origin_city: str = "",
     dest_city: str = "",
-):
-    fig, ax = plt.subplots(figsize=(11.2, 4.7))
-    fig.patch.set_facecolor("#FFFFFF")
-    ax.set_facecolor("#EFF6FF")
-
-    # Draw stylized Java Island landmass silhouette
-    island_poly = Polygon(
-        JAVA_ISLAND_COASTLINE,
-        closed=True,
-        facecolor="#E2E8F0",
-        edgecolor="#94A3B8",
-        linewidth=1.4,
-        alpha=0.65,
-        zorder=1,
-    )
-    ax.add_patch(island_poly)
+    pitch_angle: int = 52,
+    bearing_angle: int = -6,
+    map_style_choice: str = "Satellite Imagery (3D)",
+) -> pdk.Deck:
+    if primary_rgb is None:
+        primary_rgb = [249, 115, 22, 255]
 
     pos = nx.get_node_attributes(G, "pos")
-
     primary_set = {tuple(sorted(e)) for e in (primary_edges or [])}
+    active_path_nodes = {origin_city, dest_city}
+    for u, v in (primary_edges or []):
+        active_path_nodes.add(u)
+        active_path_nodes.add(v)
+
     secondary_sets = set()
     if secondary_routes:
         for r_edges, _ in secondary_routes:
             for e in r_edges:
                 secondary_sets.add(tuple(sorted(e)))
 
-    base_edges = [
-        e
-        for e in G.edges()
-        if tuple(sorted(e)) not in primary_set and tuple(sorted(e)) not in secondary_sets
-    ]
-
-    nx.draw_networkx_edges(
-        G,
-        pos,
-        edgelist=base_edges,
-        width=1.6,
-        style="dashed",
-        edge_color="#64748B",
-        ax=ax,
-    )
-
-    if secondary_routes:
-        for r_edges, r_color in secondary_routes:
-            nx.draw_networkx_edges(
-                G,
-                pos,
-                edgelist=r_edges,
-                width=3.2,
-                alpha=0.78,
-                edge_color=r_color,
-                ax=ax,
+    # 1. Base Backbone Corridor Links (All active Java fiber edges)
+    base_link_records = []
+    for u, v, d in G.edges(data=True):
+        key = tuple(sorted((u, v)))
+        if key not in primary_set and key not in secondary_sets:
+            u_lon, u_lat = pos[u]
+            v_lon, v_lat = pos[v]
+            base_link_records.append(
+                {
+                    "name": f"{u} ↔ {v}",
+                    "detail": f"Backbone Corridor • {d['weight']} km ({round(d['weight'] / 200.0, 2)} ms)",
+                    "src": [u_lon, u_lat],
+                    "dst": [v_lon, v_lat],
+                }
             )
 
-    if primary_edges:
-        nx.draw_networkx_edges(
-            G,
-            pos,
-            edgelist=primary_edges,
-            width=4.8,
-            edge_color=primary_color,
-            ax=ax,
+    # 2. Secondary Alternative Routes (3D Arcs)
+    secondary_arc_records = []
+    if secondary_routes:
+        for r_idx, (r_edges, r_rgb) in enumerate(secondary_routes):
+            for u, v in r_edges:
+                u_lon, u_lat = pos[u]
+                v_lon, v_lat = pos[v]
+                km = G[u][v]["weight"]
+                secondary_arc_records.append(
+                    {
+                        "name": f"Alternative Route Segment: {u} → {v}",
+                        "detail": f"Segment Distance: {km} km • Latency: {round(km / 200.0, 2)} ms",
+                        "src": [u_lon, u_lat],
+                        "dst": [v_lon, v_lat],
+                        "color": r_rgb,
+                    }
+                )
+
+    # 3. Primary Highlighted Shortest Route (Tall 3D Glowing Arcs)
+    primary_arc_records = []
+    for u, v in (primary_edges or []):
+        u_lon, u_lat = pos[u]
+        v_lon, v_lat = pos[v]
+        km = G[u][v]["weight"]
+        primary_arc_records.append(
+            {
+                "name": f"Selected Route Segment: {u} → {v}",
+                "detail": f"Segment Distance: {km} km • Fiber Latency: {round(km / 200.0, 2)} ms",
+                "src": [u_lon, u_lat],
+                "dst": [v_lon, v_lat],
+                "color": primary_rgb,
+            }
         )
 
-    node_colors = []
-    node_borders = []
-    for n in G.nodes():
-        if n == origin_city:
-            node_colors.append("#16A34A")
-            node_borders.append("#14532D")
-        elif n == dest_city:
-            node_colors.append("#DC2626")
-            node_borders.append("#7F1D1D")
+    # 4. 3D City Columns & Floating Billboard Labels
+    city_records = []
+    label_records = []
+    for city, (lon, lat) in pos.items():
+        deg = G.degree[city]
+        if city == origin_city:
+            elevation = 46000
+            color = [22, 163, 74, 245]
+            role_label = "Origin City Node"
+        elif city == dest_city:
+            elevation = 46000
+            color = [220, 38, 38, 245]
+            role_label = "Destination City Node"
+        elif city in active_path_nodes:
+            elevation = 32000
+            color = primary_rgb
+            role_label = "Active Transit Hub"
         else:
-            node_colors.append("#2563EB")
-            node_borders.append("#1E3A8A")
+            elevation = 18000
+            color = [37, 99, 235, 225]
+            role_label = "Java Backbone Node"
 
-    nx.draw_networkx_nodes(
-        G,
-        pos,
-        node_size=520,
-        node_color=node_colors,
-        edgecolors=node_borders,
-        linewidths=2.0,
-        ax=ax,
+        city_records.append(
+            {
+                "name": city,
+                "detail": f"{role_label} • Connected Links: {deg} • GPS: ({lat:.2f}°, {lon:.2f}°)",
+                "lon": lon,
+                "lat": lat,
+                "elevation": elevation,
+                "color": color,
+            }
+        )
+        label_records.append(
+            {
+                "name": city,
+                "position": [lon, lat, elevation + 4500],
+            }
+        )
+
+    layers = []
+
+    # Satellite Tile Layer (Esri World Imagery — no API key required)
+    if map_style_choice == "Satellite Imagery (3D)":
+        layers.append(
+            pdk.Layer(
+                "TileLayer",
+                data="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+                min_zoom=0,
+                max_zoom=19,
+                tile_size=256,
+            )
+        )
+        deck_map_style = None
+    elif map_style_choice == "Dark Satellite Relief (3D)":
+        deck_map_style = "dark"
+    else:
+        deck_map_style = "light"
+
+    # Base corridors layer
+    if base_link_records:
+        layers.append(
+            pdk.Layer(
+                "LineLayer",
+                data=base_link_records,
+                get_source_position="src",
+                get_target_position="dst",
+                get_color=[226, 232, 240, 150],
+                get_width=2,
+                pickable=True,
+            )
+        )
+
+    # Secondary route arcs
+    if secondary_arc_records:
+        layers.append(
+            pdk.Layer(
+                "ArcLayer",
+                data=secondary_arc_records,
+                get_source_position="src",
+                get_target_position="dst",
+                get_source_color="color",
+                get_target_color="color",
+                get_width=4,
+                get_height=0.35,
+                pickable=True,
+            )
+        )
+
+    # Primary highlighted 3D route arcs
+    if primary_arc_records:
+        layers.append(
+            pdk.Layer(
+                "ArcLayer",
+                data=primary_arc_records,
+                get_source_position="src",
+                get_target_position="dst",
+                get_source_color=[34, 197, 94, 255],
+                get_target_color="color",
+                get_width=7,
+                get_height=0.55,
+                pickable=True,
+            )
+        )
+
+    # 3D City Columns
+    layers.append(
+        pdk.Layer(
+            "ColumnLayer",
+            data=city_records,
+            get_position=["lon", "lat"],
+            get_elevation="elevation",
+            elevation_scale=1,
+            radius=9500,
+            disk_resolution=24,
+            get_fill_color="color",
+            pickable=True,
+            auto_highlight=True,
+        )
     )
 
-    # Custom label offsets so overlapping Central/East Java labels stay clean
-    custom_offsets = {
-        "Serang": (-0.18, 0.16),
-        "Jakarta": (0.0, 0.18),
-        "Bogor": (-0.22, -0.18),
-        "Bandung": (-0.15, -0.19),
-        "Cirebon": (0.05, 0.17),
-        "Purwokerto": (-0.15, -0.19),
-        "Semarang": (0.0, 0.18),
-        "Yogyakarta": (-0.24, -0.20),
-        "Surakarta": (0.24, 0.14),
-        "Madiun": (0.0, -0.19),
-        "Surabaya": (0.12, 0.18),
-        "Malang": (-0.05, -0.20),
-        "Banyuwangi": (0.0, 0.18),
+    # Floating City Name Labels
+    layers.append(
+        pdk.Layer(
+            "TextLayer",
+            data=label_records,
+            get_position="position",
+            get_text="name",
+            get_size=13,
+            get_color=[255, 255, 255, 255],
+            get_background_color=[15, 23, 42, 205],
+            background=True,
+            background_padding=[4, 2, 4, 2],
+            billboard=True,
+        )
+    )
+
+    view_state = pdk.ViewState(
+        latitude=-7.22,
+        longitude=110.25,
+        zoom=6.25,
+        pitch=pitch_angle,
+        bearing=bearing_angle,
+    )
+
+    tooltip = {
+        "html": "<b>{name}</b><br/>{detail}",
+        "style": {
+            "backgroundColor": "#0F172A",
+            "color": "#F8FAFC",
+            "border": "1px solid #334155",
+            "borderRadius": "8px",
+            "padding": "8px 12px",
+            "fontSize": "13px",
+        },
     }
-    label_pos = {
-        n: (x + custom_offsets.get(n, (0.0, 0.16))[0], y + custom_offsets.get(n, (0.0, 0.16))[1])
-        for n, (x, y) in pos.items()
-    }
-    nx.draw_networkx_labels(
-        G,
-        label_pos,
-        font_size=8.5,
-        font_weight="bold",
-        font_color="#0F172A",
-        bbox=dict(boxstyle="round,pad=0.16", fc="#FFFFFF", ec="none", alpha=0.85),
-        ax=ax,
-    )
 
-    raw_km = nx.get_edge_attributes(G, "weight")
-    km_labels = {e: f"{w} km" for e, w in raw_km.items()}
-    nx.draw_networkx_edge_labels(
-        G,
-        pos,
-        edge_labels=km_labels,
-        font_size=7.2,
-        font_weight="bold",
-        font_color="#1E293B",
-        bbox=dict(boxstyle="round,pad=0.18", fc="#FFFFFF", ec="#CBD5E1", lw=0.8),
-        ax=ax,
+    return pdk.Deck(
+        map_style=deck_map_style,
+        initial_view_state=view_state,
+        layers=layers,
+        tooltip=tooltip,
     )
-
-    ax.set_xlim(105.0, 114.9)
-    ax.set_ylim(-8.75, -5.65)
-    ax.axis("off")
-    plt.tight_layout()
-    return fig
 
 
 def render_graph_figure(
@@ -642,7 +715,7 @@ with st.sidebar:
 # Persistent Top Header Banner
 # ---------------------------------------------------------
 st.markdown("# 📘 Applications of Graph Theory in Computer Networks")
-st.caption("Case study: internet connectivity, Java Island backbone routing, and AI-driven network intelligence")
+st.caption("Case study: internet connectivity, 3D Java Island satellite routing, and AI-driven network intelligence")
 st.divider()
 
 
@@ -674,16 +747,16 @@ if selected_page == "👥 Team Profiles":
 
 
 # =========================================================
-# PAGE 2: SHORTEST PATH BETWEEN TWO CITIES ON JAVA ISLAND
+# PAGE 2: 3D SATELLITE SHORTEST PATH ON JAVA ISLAND
 # =========================================================
 elif selected_page == "🗺️ Java Island Shortest Path":
-    st.markdown("## Shortest Path Between Two Cities on Java Island")
+    st.markdown("## 3D Satellite Shortest Path Between Two Cities on Java Island")
 
     st.markdown(
         """
         <div class="concept-card">
-            <strong>Basic Concept (Inter-City Fiber Backbone & Dijkstra's Algorithm):</strong> Each city on Java Island is modeled as a vertex <strong>v ∈ V</strong>, and each inter-city fiber-optic / highway corridor is an undirected weighted edge <strong>e ∈ E</strong> weighted by physical distance <strong>d(e)</strong> in kilometers.
-            Dijkstra's algorithm finds the minimum-distance path and computes optical signal propagation delay (<strong>~200 km/ms</strong> in silica fiber).
+            <strong>Basic Concept (3D Geospatial Fiber Backbone & Dijkstra's Algorithm):</strong> Major cities across Java Island are modeled as 3D geospatial vertices <strong>v ∈ V</strong> at their exact GPS coordinates, connected by inter-city fiber-optic corridors <strong>e ∈ E</strong> weighted by distance <strong>d(e)</strong> in kilometers.
+            Dijkstra's algorithm finds the optimal route and calculates optical propagation latency (<strong>~200 km/ms</strong> in silica fiber). Drag or scroll on the 3D satellite globe to inspect terrain and route arcs.
         </div>
         """,
         unsafe_allow_html=True,
@@ -701,10 +774,23 @@ elif selected_page == "🗺️ Java Island Shortest Path":
     with jc3:
         blocked_corridor = st.selectbox("Avoid / Cut Corridor (optional)", java_edge_choices, index=0)
 
-    js1, js2 = st.columns(2)
+    js1, js2, js3 = st.columns(3)
     with js1:
-        java_num_routes = st.slider("Number of routes to compare", min_value=1, max_value=3, value=3, key="java_k")
+        java_num_routes = st.slider("Routes to compare", min_value=1, max_value=3, value=3, key="java_k")
     with js2:
+        pitch_angle = st.slider("3D Satellite Tilt (Pitch)", min_value=0, max_value=75, value=52, key="java_pitch")
+    with js3:
+        bearing_angle = st.slider("3D Camera Rotation", min_value=-60, max_value=60, value=-6, key="java_bearing")
+
+    ctrl_m1, ctrl_m2 = st.columns([1.3, 1.0])
+    with ctrl_m1:
+        map_style_choice = st.radio(
+            "**3D Map Style**",
+            ["Satellite Imagery (3D)", "Dark Satellite Relief (3D)", "Light Terrain (3D)"],
+            horizontal=True,
+            key="java_map_style",
+        )
+    with ctrl_m2:
         transit_speed_kmh = st.slider("Physical transit speed (km/h)", min_value=40, max_value=120, value=80, key="java_spd")
 
     disabled_java = []
@@ -716,7 +802,16 @@ elif selected_page == "🗺️ Java Island Shortest Path":
     java_routes = compute_top_k_routes(G_java, origin_city, dest_city, k=java_num_routes)
 
     if origin_city == dest_city:
-        st.info(f"📍 Origin and destination are both **{origin_city}** (0 km, 0.00 ms optical latency).")
+        st.info(f"🛰️ Origin and destination are both **{origin_city}** (0 km, 0.00 ms optical latency).")
+        deck_java = build_java_3d_deck(
+            G_java,
+            origin_city=origin_city,
+            dest_city=dest_city,
+            pitch_angle=pitch_angle,
+            bearing_angle=bearing_angle,
+            map_style_choice=map_style_choice,
+        )
+        st.pydeck_chart(deck_java, use_container_width=True)
     elif not java_routes:
         st.error(f"⚠️ No available path between **{origin_city}** and **{dest_city}** when **{blocked_corridor}** is cut.")
     else:
@@ -727,41 +822,48 @@ elif selected_page == "🗺️ Java Island Shortest Path":
         travel_hours = round(total_km / transit_speed_kmh, 2)
 
         st.info(
-            f"📍 Shortest path (Dijkstra): **{j_path_str}** = **{total_km} km** "
+            f"🛰️ Shortest path (Dijkstra): **{j_path_str}** = **{total_km} km** "
             f"(Optical fiber latency: **{optical_latency_ms} ms** | Physical transit at {transit_speed_kmh} km/h: **{travel_hours} hrs**)"
         )
 
         j_labels = [f"Route {i + 1}" for i in range(len(java_routes))]
         j_selected_label = st.radio(
-            "**Highlight route on Java Island map**",
+            "**Highlight 3D route arc on satellite map**",
             j_labels,
             horizontal=True,
             key="java_radio",
         )
-        j_show_all = st.checkbox("Show all routes on the map", value=True, key="java_show_all")
+        j_show_all = st.checkbox("Show alternative 3D route arcs", value=True, key="java_show_all")
 
         j_sel_idx = j_labels.index(j_selected_label)
-        j_palette = ["#F97316", "#8B5CF6", "#0D9488"]
+        j_rgb_palette = [
+            [249, 115, 22, 255],   # Orange-Gold
+            [168, 85, 247, 220],   # Purple
+            [20, 184, 166, 220],   # Teal
+        ]
 
         j_primary_edges = java_routes[j_sel_idx]["edges"]
-        j_primary_color = j_palette[j_sel_idx % len(j_palette)]
+        j_primary_rgb = j_rgb_palette[j_sel_idx % len(j_rgb_palette)]
 
         j_secondary = []
         if j_show_all:
             for idx, r in enumerate(java_routes):
                 if idx != j_sel_idx:
-                    j_secondary.append((r["edges"], j_palette[idx % len(j_palette)]))
+                    j_secondary.append((r["edges"], j_rgb_palette[idx % len(j_rgb_palette)]))
 
-        fig_java = render_java_map_figure(
+        deck_java = build_java_3d_deck(
             G_java,
             primary_edges=j_primary_edges,
-            primary_color=j_primary_color,
+            primary_rgb=j_primary_rgb,
             secondary_routes=j_secondary,
             origin_city=origin_city,
             dest_city=dest_city,
+            pitch_angle=pitch_angle,
+            bearing_angle=bearing_angle,
+            map_style_choice=map_style_choice,
         )
-        st.pyplot(fig_java)
-        plt.close(fig_java)
+        st.pydeck_chart(deck_java, use_container_width=True)
+        st.caption("🟢 Green 3D Tower = Origin City | 🔴 Red 3D Tower = Destination City | 🟠 Orange 3D Arc = Selected Shortest Path (Hover or drag to orbit in 3D)")
 
         java_comp_df = pd.DataFrame(
             [
@@ -1123,7 +1225,7 @@ elif selected_page == "📊 Graph Types & Matrix":
     st.markdown("### 4. Weighted Graph")
     st.write(
         "A weighted graph assigns a numerical cost w(e) to every edge. "
-        "Our campus and Java Island backbone networks are weighted graphs where edge weights represent **latency (ms)** or **distance (km)** used by Dijkstra's algorithm and Kruskal's MST."
+        "Our campus and 3D Java Island backbone networks are weighted graphs where edge weights represent **latency (ms)** or **distance (km)** used by Dijkstra's algorithm and Kruskal's MST."
     )
 
 
@@ -1234,7 +1336,7 @@ elif selected_page == "🏁 Conclusion":
         <div class="conclusion-box">
             Graph Theory and Graph Neural Networks provide the mathematical backbone of modern computer networks and internet connectivity.
             By modeling routers and cities as vertices and communication links as weighted edges, we can compute fastest routes across
-            <strong>Java Island</strong> and campus networks with <strong>Dijkstra's Algorithm</strong>, eliminate broadcast storms with
+            <strong>Java Island</strong> in 3D satellite view and campus networks with <strong>Dijkstra's Algorithm</strong>, eliminate broadcast storms with
             <strong>Minimum Spanning Trees</strong>, prevent wireless interference via <strong>Graph Coloring</strong>, audit structural weak points,
             and forecast multi-hop congestion using <strong>Graph Neural Networks</strong>.
         </div>
