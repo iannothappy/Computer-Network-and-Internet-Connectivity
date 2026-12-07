@@ -6,7 +6,7 @@ import pandas as pd
 import pydeck as pdk
 
 # ---------------------------------------------------------
-# Page Configuration & Black / Orange / White Styling
+# Page Configuration & High-Contrast Black / Orange / White CSS
 # ---------------------------------------------------------
 st.set_page_config(
     page_title="Applications of Graph Theory in Computer Networks",
@@ -18,45 +18,140 @@ st.set_page_config(
 st.markdown(
     """
     <style>
+    /* Top Streamlit Toolbar */
+    header[data-testid="stHeader"] {
+        background-color: rgba(9, 9, 11, 0.92) !important;
+    }
+
     /* Main Obsidian Black App Canvas */
     .stApp {
-        background: radial-gradient(circle at top right, #1F1209 0%, #0B0B0E 42%, #070709 100%);
-        color: #FFFFFF;
+        background: radial-gradient(circle at top right, #1F1209 0%, #0B0B0E 45%, #070709 100%) !important;
+        color: #FFFFFF !important;
     }
 
     /* Jet Black Sidebar with Vibrant Orange Border */
     section[data-testid="stSidebar"] {
-        background-color: #09090B;
-        border-right: 2px solid #FF6B00;
+        background-color: #09090B !important;
+        border-right: 2px solid #FF6B00 !important;
     }
     section[data-testid="stSidebar"] * {
         color: #FFFFFF !important;
     }
 
-    /* Global Headings & Labels on Dark Canvas */
-    h1, h2, h3, h4 {
+    /* Global Headings & Body Copy on Dark Canvas */
+    .stApp h1,
+    .stApp h2,
+    .stApp h3,
+    .stApp h4 {
         color: #FFFFFF !important;
     }
-    [data-testid="stWidgetLabel"] p,
-    [data-testid="stWidgetLabel"] label,
-    [data-testid="stRadio"] label span,
-    [data-testid="stCheckbox"] label span {
-        color: #FFFFFF !important;
-        font-weight: 600 !important;
+    .stApp [data-testid="stMarkdownContainer"] p,
+    .stApp [data-testid="stMarkdownContainer"] li,
+    .stApp [data-testid="stMarkdownContainer"] span {
+        color: #F4F4F5 !important;
     }
-    [data-testid="stCaptionContainer"] p {
+    .stApp [data-testid="stMarkdownContainer"] strong {
+        color: #FF8C00 !important;
+    }
+    .stApp [data-testid="stCaptionContainer"] p {
         color: #E4E4E7 !important;
+        font-size: 0.92rem !important;
     }
-    .stMarkdown > div > p,
-    .stMarkdown > div > ul > li {
-        color: #F4F4F5;
-    }
-    .katex {
+    .katex, .katex * {
         color: #FFFFFF !important;
     }
     hr {
         border-color: #FF6B00 !important;
-        opacity: 0.5;
+        opacity: 0.55 !important;
+    }
+
+    /* Widget Labels, Radio Options, Checkboxes & Sliders */
+    .stApp [data-testid="stWidgetLabel"] p,
+    .stApp [data-testid="stWidgetLabel"] label,
+    .stApp [data-testid="stWidgetLabel"] span {
+        color: #FFFFFF !important;
+        font-weight: 600 !important;
+    }
+    .stApp [data-testid="stRadio"] label,
+    .stApp [data-testid="stRadio"] label p,
+    .stApp [data-testid="stRadio"] label span,
+    .stApp [data-testid="stRadio"] div[role="radiogroup"] label,
+    .stApp [data-testid="stRadio"] div[role="radiogroup"] p,
+    .stApp [data-testid="stRadio"] div[role="radiogroup"] span {
+        color: #FFFFFF !important;
+        font-weight: 500 !important;
+    }
+    .stApp [data-testid="stCheckbox"] label,
+    .stApp [data-testid="stCheckbox"] label p,
+    .stApp [data-testid="stCheckbox"] label span {
+        color: #FFFFFF !important;
+        font-weight: 500 !important;
+    }
+    .stApp [data-testid="stThumbValue"] {
+        color: #FF8C00 !important;
+        font-weight: 700 !important;
+    }
+    .stApp [data-testid="stSliderTickBarMin"],
+    .stApp [data-testid="stSliderTickBarMax"] {
+        color: #D4D4D8 !important;
+    }
+
+    /* Selectbox & Multiselect Inputs and Dropdown Popovers */
+    .stApp div[data-baseweb="select"] > div {
+        background-color: #18181B !important;
+        border: 1.5px solid #FF6B00 !important;
+        color: #FFFFFF !important;
+    }
+    .stApp div[data-baseweb="select"] span,
+    .stApp div[data-baseweb="select"] div,
+    .stApp div[data-baseweb="select"] input {
+        color: #FFFFFF !important;
+    }
+    .stApp div[data-baseweb="select"] svg {
+        fill: #FF6B00 !important;
+    }
+    div[data-baseweb="popover"],
+    div[data-baseweb="popover"] > div,
+    ul[role="listbox"] {
+        background-color: #18181B !important;
+        border: 1px solid #FF6B00 !important;
+    }
+    li[role="option"] {
+        background-color: #18181B !important;
+        color: #FFFFFF !important;
+    }
+    li[role="option"]:hover,
+    li[role="option"][aria-selected="true"] {
+        background-color: #FF6B00 !important;
+        color: #FFFFFF !important;
+    }
+    span[data-baseweb="tag"] {
+        background-color: #FF6B00 !important;
+        color: #FFFFFF !important;
+    }
+    span[data-baseweb="tag"] span {
+        color: #FFFFFF !important;
+    }
+
+    /* Alert Boxes (st.info, st.success, st.warning, st.error) */
+    .stApp [data-testid="stAlert"],
+    .stApp [data-testid="stAlert"] > div,
+    .stApp div[role="alert"] {
+        background-color: #18181B !important;
+        border: 1.5px solid #FF6B00 !important;
+        border-left: 6px solid #FF6B00 !important;
+        border-radius: 10px !important;
+        color: #FFFFFF !important;
+    }
+    .stApp [data-testid="stAlert"] p,
+    .stApp [data-testid="stAlert"] span,
+    .stApp div[role="alert"] p,
+    .stApp div[role="alert"] span {
+        color: #FFFFFF !important;
+    }
+    .stApp [data-testid="stAlert"] strong,
+    .stApp div[role="alert"] strong {
+        color: #FF8C00 !important;
     }
 
     /* Top Orange & Black Hero Banner */
@@ -65,41 +160,42 @@ st.markdown(
         border: 2px solid #FF8C00;
         border-radius: 16px;
         padding: 24px 28px;
-        margin-bottom: 14px;
-        box-shadow: 0 8px 24px rgba(255, 107, 0, 0.22);
+        margin-bottom: 18px;
+        box-shadow: 0 8px 24px rgba(255, 107, 0, 0.25);
     }
-    .hero-banner h1 {
+    .stApp .hero-banner h1 {
         margin: 0 0 6px 0 !important;
         color: #FFFFFF !important;
         font-size: 2.05rem !important;
         font-weight: 800 !important;
         letter-spacing: -0.02em;
     }
-    .hero-banner p {
+    .stApp .hero-banner p {
         margin: 0 !important;
         color: #FFF7ED !important;
-        font-size: 1.02rem;
-        font-weight: 500;
+        font-size: 1.02rem !important;
+        font-weight: 500 !important;
     }
 
-    /* Crisp White Cards with Black Text & Orange Accents */
+    /* Crisp White Cards with High-Contrast Jet Black Text */
     .profile-card {
-        background-color: #FFFFFF;
-        border: 2px solid #FF6B00;
-        border-left: 8px solid #FF6B00;
+        background-color: #FFFFFF !important;
+        border: 2px solid #FF6B00 !important;
+        border-left: 8px solid #FF6B00 !important;
         border-radius: 14px;
         padding: 24px 28px;
         margin-bottom: 20px;
-        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
     }
-    .profile-card h3 {
+    .stApp .profile-card h3 {
         color: #09090B !important;
         font-weight: 800 !important;
     }
-    .profile-card p,
-    .profile-card li,
-    .profile-card strong {
-        color: #18181B !important;
+    .stApp .profile-card p,
+    .stApp .profile-card li,
+    .stApp .profile-card span,
+    .stApp .profile-card strong {
+        color: #09090B !important;
     }
     .avatar-circle {
         width: 78px;
@@ -117,32 +213,39 @@ st.markdown(
     }
 
     .concept-card {
-        background-color: #FFFFFF;
-        border: 1px solid #E4E4E7;
-        border-left: 7px solid #FF6B00;
+        background-color: #FFFFFF !important;
+        border: 1.5px solid #FF6B00 !important;
+        border-left: 7px solid #FF6B00 !important;
         border-radius: 10px;
         padding: 16px 20px;
         margin-bottom: 16px;
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+        color: #09090B !important;
+        line-height: 1.6;
     }
-    .concept-card,
-    .concept-card strong {
+    .stApp .concept-card p,
+    .stApp .concept-card span,
+    .stApp .concept-card strong {
         color: #09090B !important;
     }
 
     .conclusion-box {
-        background-color: #FFFFFF;
-        border: 2px solid #FF6B00;
-        border-left: 8px solid #FF6B00;
+        background-color: #FFFFFF !important;
+        border: 2px solid #FF6B00 !important;
+        border-left: 8px solid #FF6B00 !important;
         border-radius: 14px;
         padding: 22px 26px;
         margin-bottom: 22px;
         font-size: 1.04rem;
         line-height: 1.65;
         color: #09090B !important;
-        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
     }
-    .conclusion-box strong {
+    .stApp .conclusion-box p,
+    .stApp .conclusion-box span {
+        color: #09090B !important;
+    }
+    .stApp .conclusion-box strong {
         color: #EA580C !important;
     }
 
@@ -153,12 +256,12 @@ st.markdown(
         padding: 36px 24px;
         text-align: center;
         margin: 18px 0 22px 0;
-        box-shadow: 0 8px 24px rgba(255, 107, 0, 0.2);
+        box-shadow: 0 8px 24px rgba(255, 107, 0, 0.25);
     }
-    .closing-hero h3 {
+    .stApp .closing-hero h3 {
         color: #FFFFFF !important;
     }
-    .closing-hero p {
+    .stApp .closing-hero p {
         color: #FED7AA !important;
     }
 
@@ -166,7 +269,7 @@ st.markdown(
     div.stButton > button[kind="primary"] {
         background: linear-gradient(135deg, #FF6B00, #EA580C) !important;
         color: #FFFFFF !important;
-        border: 1px solid #FF8C00 !important;
+        border: 1.5px solid #FF8C00 !important;
         font-weight: 700 !important;
         border-radius: 10px !important;
         padding: 0.55rem 1.3rem !important;
@@ -177,26 +280,17 @@ st.markdown(
         border-color: #FFFFFF !important;
     }
 
-    /* Expanders & Alerts */
-    [data-testid="stExpander"] {
+    /* Expanders */
+    .stApp [data-testid="stExpander"] {
         background-color: #141418 !important;
-        border: 1px solid #FF6B00 !important;
+        border: 1.5px solid #FF6B00 !important;
         border-radius: 10px !important;
     }
-    [data-testid="stExpander"] summary,
-    [data-testid="stExpander"] summary span {
+    .stApp [data-testid="stExpander"] summary,
+    .stApp [data-testid="stExpander"] summary span,
+    .stApp [data-testid="stExpander"] summary p {
         color: #FFFFFF !important;
         font-weight: 600 !important;
-    }
-    [data-testid="stAlert"] {
-        background-color: #18181B !important;
-        border: 1px solid #FF6B00 !important;
-        border-left: 6px solid #FF6B00 !important;
-        border-radius: 10px !important;
-    }
-    [data-testid="stAlert"] p,
-    [data-testid="stAlert"] strong {
-        color: #FFFFFF !important;
     }
     </style>
     """,
@@ -518,6 +612,7 @@ def build_java_3d_deck(
     layers = []
 
     if map_style_choice == "Satellite Imagery (3D)":
+        deck_map_style = "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json"
         layers.append(
             pdk.Layer(
                 "TileLayer",
@@ -525,13 +620,13 @@ def build_java_3d_deck(
                 min_zoom=0,
                 max_zoom=19,
                 tile_size=256,
+                opacity=0.92,
             )
         )
-        deck_map_style = None
     elif map_style_choice == "Dark Obsidian Relief (3D)":
-        deck_map_style = "dark"
+        deck_map_style = "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json"
     else:
-        deck_map_style = "light"
+        deck_map_style = "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json"
 
     if base_link_records:
         layers.append(
@@ -540,7 +635,7 @@ def build_java_3d_deck(
                 data=base_link_records,
                 get_source_position="src",
                 get_target_position="dst",
-                get_color=[255, 255, 255, 145],
+                get_color=[255, 255, 255, 155],
                 get_width=2,
                 pickable=True,
             )
@@ -599,7 +694,7 @@ def build_java_3d_deck(
             get_text="name",
             get_size=13,
             get_color=[255, 255, 255, 255],
-            get_background_color=[9, 9, 11, 225],
+            get_background_color=[9, 9, 11, 230],
             background=True,
             background_padding=[5, 2, 5, 2],
             billboard=True,
