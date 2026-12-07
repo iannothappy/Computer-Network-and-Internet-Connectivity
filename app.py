@@ -3,6 +3,7 @@ import math
 import streamlit as st
 import networkx as nx
 import matplotlib.pyplot as plt
+from matplotlib.patches import Polygon
 import pandas as pd
 
 # ---------------------------------------------------------
@@ -79,7 +80,73 @@ st.markdown(
 )
 
 # ---------------------------------------------------------
-# Network Topologies Dataset
+# Java Island Inter-City Fiber & Highway Network Data
+# ---------------------------------------------------------
+JAVA_ISLAND_COASTLINE = [
+    (105.35, -6.38),
+    (105.85, -5.95),
+    (106.85, -6.08),
+    (107.80, -6.22),
+    (108.58, -6.68),
+    (109.65, -6.82),
+    (110.45, -6.92),
+    (110.85, -6.45),
+    (111.65, -6.72),
+    (112.75, -7.15),
+    (113.30, -7.65),
+    (114.42, -7.75),
+    (114.48, -8.45),
+    (113.55, -8.40),
+    (112.60, -8.35),
+    (111.45, -8.25),
+    (110.35, -8.02),
+    (109.10, -7.78),
+    (107.75, -7.55),
+    (106.45, -7.35),
+    (105.55, -6.85),
+]
+
+JAVA_CITIES = {
+    "Serang": (106.15, -6.12),
+    "Jakarta": (106.85, -6.20),
+    "Bogor": (106.80, -6.60),
+    "Bandung": (107.61, -6.91),
+    "Cirebon": (108.55, -6.73),
+    "Purwokerto": (109.24, -7.42),
+    "Semarang": (110.42, -6.97),
+    "Yogyakarta": (110.37, -7.80),
+    "Surakarta": (110.82, -7.57),
+    "Madiun": (111.52, -7.63),
+    "Surabaya": (112.75, -7.25),
+    "Malang": (112.63, -7.98),
+    "Banyuwangi": (114.37, -8.22),
+}
+
+# Edges: (City A, City B, Distance in km)
+JAVA_LINKS = [
+    ("Serang", "Jakarta", 90),
+    ("Jakarta", "Bogor", 55),
+    ("Jakarta", "Cirebon", 220),
+    ("Bogor", "Bandung", 125),
+    ("Bandung", "Cirebon", 130),
+    ("Bandung", "Purwokerto", 245),
+    ("Cirebon", "Semarang", 235),
+    ("Cirebon", "Purwokerto", 145),
+    ("Purwokerto", "Yogyakarta", 165),
+    ("Semarang", "Yogyakarta", 120),
+    ("Semarang", "Surakarta", 105),
+    ("Yogyakarta", "Surakarta", 65),
+    ("Surakarta", "Madiun", 110),
+    ("Semarang", "Surabaya", 350),
+    ("Madiun", "Surabaya", 165),
+    ("Madiun", "Malang", 185),
+    ("Surabaya", "Malang", 90),
+    ("Surabaya", "Banyuwangi", 290),
+    ("Malang", "Banyuwangi", 255),
+]
+
+# ---------------------------------------------------------
+# Campus & Regional Network Topologies Dataset
 # ---------------------------------------------------------
 NETWORK_SCENARIOS = {
     "University Campus Backbone (8 Nodes)": {
@@ -163,7 +230,7 @@ TEAM_MEMBERS = [
         "student_id": "021202600039",
         "role": "Lead System Architect & Algorithm Developer",
         "contributions": [
-            "Designed the graph-theoretic computer network models, topology presets, and interactive Streamlit architecture.",
+            "Designed the graph-theoretic computer network models, Java Island inter-city backbone, and interactive Streamlit architecture.",
             "Implemented Dijkstra's shortest-path routing engine and multi-route comparison logic.",
             "Built the Graph Neural Network (GNN) multi-hop congestion propagation simulator and mathematical formulations.",
             "Managed GitHub repository integration and Streamlit Community Cloud deployment.",
@@ -178,7 +245,7 @@ TEAM_MEMBERS = [
         "contributions": [
             "Formulated the Minimum Spanning Tree (Kruskal's and Prim's) models for loop-free Ethernet switching.",
             "Analyzed network resilience metrics including bridges, articulation points, and simulated link outages.",
-            "Validated latency weights, adjacency matrices, and vertex degree distributions across test topologies.",
+            "Validated distance/latency weights, adjacency matrices, and vertex degree distributions across test topologies.",
             "Co-authored the Discrete Mathematics theoretical explanations and presentation flow.",
         ],
     },
@@ -201,6 +268,18 @@ TEAM_MEMBERS = [
 # ---------------------------------------------------------
 # Graph Construction & Visualization Helpers
 # ---------------------------------------------------------
+def create_java_graph(disabled_edges: list[tuple[str, str]] | None = None) -> nx.Graph:
+    G = nx.Graph()
+    for city, coords in JAVA_CITIES.items():
+        G.add_node(city, pos=coords)
+
+    disabled_set = {tuple(sorted(e)) for e in (disabled_edges or [])}
+    for u, v, km in JAVA_LINKS:
+        if tuple(sorted((u, v))) not in disabled_set:
+            G.add_edge(u, v, weight=km)
+    return G
+
+
 def create_network_graph(
     scenario_name: str,
     disabled_edges: list[tuple[str, str]] | None = None,
@@ -222,6 +301,150 @@ def create_network_graph(
             G.add_edge(u, v, weight=w)
 
     return G
+
+
+def render_java_map_figure(
+    G: nx.Graph,
+    primary_edges: list[tuple[str, str]] | None = None,
+    primary_color: str = "#F97316",
+    secondary_routes: list[tuple[list[tuple[str, str]], str]] | None = None,
+    origin_city: str = "",
+    dest_city: str = "",
+):
+    fig, ax = plt.subplots(figsize=(11.2, 4.7))
+    fig.patch.set_facecolor("#FFFFFF")
+    ax.set_facecolor("#EFF6FF")
+
+    # Draw stylized Java Island landmass silhouette
+    island_poly = Polygon(
+        JAVA_ISLAND_COASTLINE,
+        closed=True,
+        facecolor="#E2E8F0",
+        edgecolor="#94A3B8",
+        linewidth=1.4,
+        alpha=0.65,
+        zorder=1,
+    )
+    ax.add_patch(island_poly)
+
+    pos = nx.get_node_attributes(G, "pos")
+
+    primary_set = {tuple(sorted(e)) for e in (primary_edges or [])}
+    secondary_sets = set()
+    if secondary_routes:
+        for r_edges, _ in secondary_routes:
+            for e in r_edges:
+                secondary_sets.add(tuple(sorted(e)))
+
+    base_edges = [
+        e
+        for e in G.edges()
+        if tuple(sorted(e)) not in primary_set and tuple(sorted(e)) not in secondary_sets
+    ]
+
+    nx.draw_networkx_edges(
+        G,
+        pos,
+        edgelist=base_edges,
+        width=1.6,
+        style="dashed",
+        edge_color="#64748B",
+        ax=ax,
+    )
+
+    if secondary_routes:
+        for r_edges, r_color in secondary_routes:
+            nx.draw_networkx_edges(
+                G,
+                pos,
+                edgelist=r_edges,
+                width=3.2,
+                alpha=0.78,
+                edge_color=r_color,
+                ax=ax,
+            )
+
+    if primary_edges:
+        nx.draw_networkx_edges(
+            G,
+            pos,
+            edgelist=primary_edges,
+            width=4.8,
+            edge_color=primary_color,
+            ax=ax,
+        )
+
+    node_colors = []
+    node_borders = []
+    for n in G.nodes():
+        if n == origin_city:
+            node_colors.append("#16A34A")
+            node_borders.append("#14532D")
+        elif n == dest_city:
+            node_colors.append("#DC2626")
+            node_borders.append("#7F1D1D")
+        else:
+            node_colors.append("#2563EB")
+            node_borders.append("#1E3A8A")
+
+    nx.draw_networkx_nodes(
+        G,
+        pos,
+        node_size=520,
+        node_color=node_colors,
+        edgecolors=node_borders,
+        linewidths=2.0,
+        ax=ax,
+    )
+
+    # Custom label offsets so overlapping Central/East Java labels stay clean
+    custom_offsets = {
+        "Serang": (-0.18, 0.16),
+        "Jakarta": (0.0, 0.18),
+        "Bogor": (-0.22, -0.18),
+        "Bandung": (-0.15, -0.19),
+        "Cirebon": (0.05, 0.17),
+        "Purwokerto": (-0.15, -0.19),
+        "Semarang": (0.0, 0.18),
+        "Yogyakarta": (-0.24, -0.20),
+        "Surakarta": (0.24, 0.14),
+        "Madiun": (0.0, -0.19),
+        "Surabaya": (0.12, 0.18),
+        "Malang": (-0.05, -0.20),
+        "Banyuwangi": (0.0, 0.18),
+    }
+    label_pos = {
+        n: (x + custom_offsets.get(n, (0.0, 0.16))[0], y + custom_offsets.get(n, (0.0, 0.16))[1])
+        for n, (x, y) in pos.items()
+    }
+    nx.draw_networkx_labels(
+        G,
+        label_pos,
+        font_size=8.5,
+        font_weight="bold",
+        font_color="#0F172A",
+        bbox=dict(boxstyle="round,pad=0.16", fc="#FFFFFF", ec="none", alpha=0.85),
+        ax=ax,
+    )
+
+    raw_km = nx.get_edge_attributes(G, "weight")
+    km_labels = {e: f"{w} km" for e, w in raw_km.items()}
+    nx.draw_networkx_edge_labels(
+        G,
+        pos,
+        edge_labels=km_labels,
+        font_size=7.2,
+        font_weight="bold",
+        font_color="#1E293B",
+        bbox=dict(boxstyle="round,pad=0.18", fc="#FFFFFF", ec="#CBD5E1", lw=0.8),
+        ax=ax,
+    )
+
+    ax.set_xlim(105.0, 114.9)
+    ax.set_ylim(-8.75, -5.65)
+    ax.axis("off")
+    plt.tight_layout()
+    return fig
 
 
 def render_graph_figure(
@@ -259,7 +482,6 @@ def render_graph_figure(
         and tuple(sorted(e)) not in secondary_sets
     ]
 
-    # Base network links (clean dashed slate lines like the route map)
     nx.draw_networkx_edges(
         G,
         pos,
@@ -303,7 +525,6 @@ def render_graph_figure(
             ax=ax,
         )
 
-    # Nodes
     nx.draw_networkx_nodes(
         G,
         pos,
@@ -314,7 +535,6 @@ def render_graph_figure(
         ax=ax,
     )
 
-    # Labels positioned slightly above nodes for readability
     label_pos = {n: (x, y + 0.085) for n, (x, y) in pos.items()}
     nx.draw_networkx_labels(
         G,
@@ -326,7 +546,6 @@ def render_graph_figure(
         ax=ax,
     )
 
-    # Edge weight pill badges (e.g., "4 ms")
     raw_weights = nx.get_edge_attributes(G, "weight")
     formatted_weights = {e: f"{w} ms" for e, w in raw_weights.items()}
     nx.draw_networkx_edge_labels(
@@ -355,9 +574,9 @@ def compute_top_k_routes(G: nx.Graph, source: str, target: str, k: int = 3):
     paths_gen = nx.shortest_simple_paths(G, source=source, target=target, weight="weight")
     results = []
     for path in itertools.islice(paths_gen, k):
-        total_ms = sum(G[u][v]["weight"] for u, v in zip(path[:-1], path[1:]))
+        total_weight = sum(G[u][v]["weight"] for u, v in zip(path[:-1], path[1:]))
         edges = list(zip(path[:-1], path[1:]))
-        results.append({"path": path, "latency": total_ms, "edges": edges})
+        results.append({"path": path, "weight": total_weight, "edges": edges})
     return results
 
 
@@ -401,7 +620,7 @@ def run_gnn_propagation(G: nx.Graph, num_layers: int, aggregation: str):
 
 
 # ---------------------------------------------------------
-# Sidebar Navigation Menu (Matching Video Layout)
+# Sidebar Navigation Menu
 # ---------------------------------------------------------
 with st.sidebar:
     st.markdown("## Menu")
@@ -409,6 +628,7 @@ with st.sidebar:
         "Navigate Presentation Sections",
         [
             "👥 Team Profiles",
+            "🗺️ Java Island Shortest Path",
             "🌐 Network Route Finder",
             "🛡️ Resilience, MST & Wi-Fi",
             "📊 Graph Types & Matrix",
@@ -422,7 +642,7 @@ with st.sidebar:
 # Persistent Top Header Banner
 # ---------------------------------------------------------
 st.markdown("# 📘 Applications of Graph Theory in Computer Networks")
-st.caption("Case study: internet connectivity, optimal packet routing, and AI-driven network intelligence")
+st.caption("Case study: internet connectivity, Java Island backbone routing, and AI-driven network intelligence")
 st.divider()
 
 
@@ -454,9 +674,121 @@ if selected_page == "👥 Team Profiles":
 
 
 # =========================================================
-# PAGE 2: NETWORK ROUTE FINDER (DIJKSTRA & MULTI-PATH)
+# PAGE 2: SHORTEST PATH BETWEEN TWO CITIES ON JAVA ISLAND
+# =========================================================
+elif selected_page == "🗺️ Java Island Shortest Path":
+    st.markdown("## Shortest Path Between Two Cities on Java Island")
+
+    st.markdown(
+        """
+        <div class="concept-card">
+            <strong>Basic Concept (Inter-City Fiber Backbone & Dijkstra's Algorithm):</strong> Each city on Java Island is modeled as a vertex <strong>v ∈ V</strong>, and each inter-city fiber-optic / highway corridor is an undirected weighted edge <strong>e ∈ E</strong> weighted by physical distance <strong>d(e)</strong> in kilometers.
+            Dijkstra's algorithm finds the minimum-distance path and computes optical signal propagation delay (<strong>~200 km/ms</strong> in silica fiber).
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    base_java_G = create_java_graph()
+    city_names = list(base_java_G.nodes())
+    java_edge_choices = ["None"] + [f"{u} ↔ {v}" for u, v in base_java_G.edges()]
+
+    jc1, jc2, jc3 = st.columns(3)
+    with jc1:
+        origin_city = st.selectbox("Origin City", city_names, index=city_names.index("Jakarta"))
+    with jc2:
+        dest_city = st.selectbox("Destination City", city_names, index=city_names.index("Surabaya"))
+    with jc3:
+        blocked_corridor = st.selectbox("Avoid / Cut Corridor (optional)", java_edge_choices, index=0)
+
+    js1, js2 = st.columns(2)
+    with js1:
+        java_num_routes = st.slider("Number of routes to compare", min_value=1, max_value=3, value=3, key="java_k")
+    with js2:
+        transit_speed_kmh = st.slider("Physical transit speed (km/h)", min_value=40, max_value=120, value=80, key="java_spd")
+
+    disabled_java = []
+    if blocked_corridor != "None":
+        u_b, v_b = blocked_corridor.split(" ↔ ")
+        disabled_java.append((u_b, v_b))
+
+    G_java = create_java_graph(disabled_edges=disabled_java)
+    java_routes = compute_top_k_routes(G_java, origin_city, dest_city, k=java_num_routes)
+
+    if origin_city == dest_city:
+        st.info(f"📍 Origin and destination are both **{origin_city}** (0 km, 0.00 ms optical latency).")
+    elif not java_routes:
+        st.error(f"⚠️ No available path between **{origin_city}** and **{dest_city}** when **{blocked_corridor}** is cut.")
+    else:
+        best_j = java_routes[0]
+        j_path_str = " → ".join(best_j["path"])
+        total_km = best_j["weight"]
+        optical_latency_ms = round(total_km / 200.0, 2)
+        travel_hours = round(total_km / transit_speed_kmh, 2)
+
+        st.info(
+            f"📍 Shortest path (Dijkstra): **{j_path_str}** = **{total_km} km** "
+            f"(Optical fiber latency: **{optical_latency_ms} ms** | Physical transit at {transit_speed_kmh} km/h: **{travel_hours} hrs**)"
+        )
+
+        j_labels = [f"Route {i + 1}" for i in range(len(java_routes))]
+        j_selected_label = st.radio(
+            "**Highlight route on Java Island map**",
+            j_labels,
+            horizontal=True,
+            key="java_radio",
+        )
+        j_show_all = st.checkbox("Show all routes on the map", value=True, key="java_show_all")
+
+        j_sel_idx = j_labels.index(j_selected_label)
+        j_palette = ["#F97316", "#8B5CF6", "#0D9488"]
+
+        j_primary_edges = java_routes[j_sel_idx]["edges"]
+        j_primary_color = j_palette[j_sel_idx % len(j_palette)]
+
+        j_secondary = []
+        if j_show_all:
+            for idx, r in enumerate(java_routes):
+                if idx != j_sel_idx:
+                    j_secondary.append((r["edges"], j_palette[idx % len(j_palette)]))
+
+        fig_java = render_java_map_figure(
+            G_java,
+            primary_edges=j_primary_edges,
+            primary_color=j_primary_color,
+            secondary_routes=j_secondary,
+            origin_city=origin_city,
+            dest_city=dest_city,
+        )
+        st.pyplot(fig_java)
+        plt.close(fig_java)
+
+        java_comp_df = pd.DataFrame(
+            [
+                {
+                    "Route Option": f"Route {i + 1}",
+                    "City Sequence": " → ".join(r["path"]),
+                    "Intermediate Hops": len(r["edges"]),
+                    "Total Distance (km)": r["weight"],
+                    "Fiber Propagation Latency (ms)": round(r["weight"] / 200.0, 2),
+                    f"Transit Time @ {transit_speed_kmh} km/h (hrs)": round(r["weight"] / transit_speed_kmh, 2),
+                }
+                for i, r in enumerate(java_routes)
+            ]
+        )
+        st.dataframe(java_comp_df, use_container_width=True, hide_index=True)
+
+        with st.expander("View Java Island Backbone Adjacency Matrix (Distance in km)"):
+            java_adj = nx.to_pandas_adjacency(G_java, weight="weight", dtype=int)
+            st.dataframe(java_adj, use_container_width=True)
+
+
+# =========================================================
+# PAGE 3: NETWORK ROUTE FINDER (CAMPUS / ISP ROUTER GRAPH)
 # =========================================================
 elif selected_page == "🌐 Network Route Finder":
+    st.markdown("## Network Router Path Finder (Latency Optimization)")
+
     scenario_name = "University Campus Backbone (8 Nodes)"
     base_G = create_network_graph(scenario_name)
     all_nodes = list(base_G.nodes())
@@ -491,12 +823,11 @@ elif selected_page == "🌐 Network Route Finder":
     else:
         best = routes[0]
         route_str = " → ".join(best["path"])
-        # Estimate total packet delivery time for a 10 MB burst over the chosen bandwidth
         burst_ms = round((10 * 8) / bandwidth_gbps, 2)
-        total_delivery = round(best["latency"] + burst_ms, 2)
+        total_delivery = round(best["weight"] + burst_ms, 2)
 
         st.info(
-            f"📡 Shortest route (Dijkstra): **{route_str}** = **{best['latency']} ms** propagation "
+            f"📡 Shortest route (Dijkstra): **{route_str}** = **{best['weight']} ms** propagation "
             f"(~{total_delivery} ms total delivery for a 10 MB burst at {bandwidth_gbps} Gbps)"
         )
 
@@ -537,7 +868,7 @@ elif selected_page == "🌐 Network Route Finder":
                     "Route Option": f"Route {i + 1}",
                     "Router Path": " → ".join(r["path"]),
                     "Hops": len(r["edges"]),
-                    "Propagation Latency (ms)": r["latency"],
+                    "Propagation Latency (ms)": r["weight"],
                 }
                 for i, r in enumerate(routes)
             ]
@@ -546,7 +877,7 @@ elif selected_page == "🌐 Network Route Finder":
 
 
 # =========================================================
-# PAGE 3: RESILIENCE, MST & FREQUENCY COLORING
+# PAGE 4: RESILIENCE, MST & FREQUENCY COLORING
 # =========================================================
 elif selected_page == "🛡️ Resilience, MST & Wi-Fi":
     top_c1, top_c2 = st.columns([1.1, 1.3])
@@ -727,7 +1058,7 @@ elif selected_page == "🛡️ Resilience, MST & Wi-Fi":
 
 
 # =========================================================
-# PAGE 4: WEIGHTED GRAPH & TYPES OF GRAPHS IN DISCRETE MATH
+# PAGE 5: WEIGHTED GRAPH & TYPES OF GRAPHS IN DISCRETE MATH
 # =========================================================
 elif selected_page == "📊 Graph Types & Matrix":
     st.markdown("## Weighted Graph of Computer Network")
@@ -760,7 +1091,6 @@ elif selected_page == "📊 Graph Types & Matrix":
     st.pyplot(fig_w)
     plt.close(fig_w)
 
-    # Compact horizontal vertex degree summary matching video layout
     degree_summary = " | ".join(f"{n}: {deg}" for n, deg in G_weighted.degree())
     st.caption(degree_summary)
 
@@ -793,12 +1123,12 @@ elif selected_page == "📊 Graph Types & Matrix":
     st.markdown("### 4. Weighted Graph")
     st.write(
         "A weighted graph assigns a numerical cost w(e) to every edge. "
-        "Our campus network is a weighted graph where edge weights represent **link propagation latency (ms)** used by Dijkstra's algorithm and Kruskal's MST."
+        "Our campus and Java Island backbone networks are weighted graphs where edge weights represent **latency (ms)** or **distance (km)** used by Dijkstra's algorithm and Kruskal's MST."
     )
 
 
 # =========================================================
-# PAGE 5: GRAPH NEURAL NETWORKS (GNN)
+# PAGE 6: GRAPH NEURAL NETWORKS (GNN)
 # =========================================================
 elif selected_page == "🧠 Graph Neural Networks (GNN)":
     st.markdown("## Graph Neural Networks (GNN): Multi-Hop Congestion Prediction")
@@ -819,7 +1149,6 @@ elif selected_page == "🧠 Graph Neural Networks (GNN)":
 
     h0_map, hk_map = run_gnn_propagation(G_gnn, k_layers, agg_type)
 
-    # Highlight 1-hop neighborhood of the selected router
     focus_edges = [(focus_router, nb) for nb in G_gnn.neighbors(focus_router)]
     gnn_fills = []
     gnn_borders = []
@@ -895,7 +1224,7 @@ elif selected_page == "🧠 Graph Neural Networks (GNN)":
 
 
 # =========================================================
-# PAGE 6: CONCLUSION
+# PAGE 7: CONCLUSION
 # =========================================================
 elif selected_page == "🏁 Conclusion":
     st.markdown("## Conclusion")
@@ -904,10 +1233,10 @@ elif selected_page == "🏁 Conclusion":
         """
         <div class="conclusion-box">
             Graph Theory and Graph Neural Networks provide the mathematical backbone of modern computer networks and internet connectivity.
-            By modeling routers as vertices and communication links as weighted edges, we can compute fastest packet routes with
-            <strong>Dijkstra's Algorithm</strong>, eliminate broadcast storms with <strong>Minimum Spanning Trees</strong>, prevent wireless
-            interference via <strong>Graph Coloring</strong>, audit structural weak points, and forecast multi-hop congestion using
-            <strong>Graph Neural Networks</strong>.
+            By modeling routers and cities as vertices and communication links as weighted edges, we can compute fastest routes across
+            <strong>Java Island</strong> and campus networks with <strong>Dijkstra's Algorithm</strong>, eliminate broadcast storms with
+            <strong>Minimum Spanning Trees</strong>, prevent wireless interference via <strong>Graph Coloring</strong>, audit structural weak points,
+            and forecast multi-hop congestion using <strong>Graph Neural Networks</strong>.
         </div>
         """,
         unsafe_allow_html=True,
