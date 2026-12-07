@@ -1,5 +1,7 @@
+import base64
 import itertools
 import math
+import os
 import streamlit as st
 import networkx as nx
 import pandas as pd
@@ -211,6 +213,17 @@ st.markdown(
         border: 3px solid #FF6B00;
         box-shadow: 0 4px 12px rgba(255, 107, 0, 0.35);
     }
+    .avatar-photo {
+        width: 96px;
+        height: 96px;
+        border-radius: 50%;
+        object-fit: cover;
+        object-position: center top;
+        margin-bottom: 14px;
+        border: 3px solid #FF6B00;
+        box-shadow: 0 4px 14px rgba(255, 107, 0, 0.4);
+        display: block;
+    }
 
     .concept-card {
         background-color: #FFFFFF !important;
@@ -420,6 +433,7 @@ TEAM_MEMBERS = [
     {
         "name": "El Farrel Zemoraino",
         "initials": "EZ",
+        "photo": "assets/farrel.jpg",
         "gradient": "linear-gradient(135deg, #FF6B00, #EA580C)",
         "student_id": "021202600039",
         "role": "Lead System Architect & Algorithm Developer",
@@ -433,6 +447,7 @@ TEAM_MEMBERS = [
     {
         "name": "Ilyas Syuhada Riswandi",
         "initials": "IR",
+        "photo": "assets/ilyas.jpg",
         "gradient": "linear-gradient(135deg, #09090B 0%, #FF6B00 100%)",
         "student_id": "021202600043",
         "role": "Network Optimization & Spanning Tree Analyst",
@@ -446,6 +461,7 @@ TEAM_MEMBERS = [
     {
         "name": "Kiara Dias Agustin",
         "initials": "KA",
+        "photo": "assets/kiara.jpg",
         "gradient": "linear-gradient(135deg, #09090B, #27272A)",
         "student_id": "021202600005",
         "role": "Wireless Channel Modeling & Quality Assurance",
@@ -457,6 +473,26 @@ TEAM_MEMBERS = [
         ],
     },
 ]
+
+
+def get_avatar_html(member: dict) -> str:
+    """Renders circular member photo from local file or URL, falling back to initials."""
+    photo_source = member.get("photo", "").strip()
+    if photo_source.startswith(("http://", "https://")):
+        return f'<img class="avatar-photo" src="{photo_source}" alt="{member["name"]}" />'
+
+    if photo_source and os.path.exists(photo_source):
+        ext = os.path.splitext(photo_source)[1].lower().lstrip(".")
+        mime = "jpeg" if ext in ("jpg", "jpeg") else (ext or "png")
+        with open(photo_source, "rb") as img_file:
+            encoded = base64.b64encode(img_file.read()).decode("utf-8")
+        return f'<img class="avatar-photo" src="data:image/{mime};base64,{encoded}" alt="{member["name"]}" />'
+
+    return (
+        f'<div class="avatar-circle" style="background: {member["gradient"]};">'
+        f'{member["initials"]}'
+        f"</div>"
+    )
 
 
 # ---------------------------------------------------------
@@ -1161,12 +1197,11 @@ if selected_page == "👥 Team Profiles":
 
     for member in TEAM_MEMBERS:
         bullets_html = "".join(f"<li>{item}</li>" for item in member["contributions"])
+        avatar_html = get_avatar_html(member)
         st.markdown(
             f"""
             <div class="profile-card">
-                <div class="avatar-circle" style="background: {member['gradient']};">
-                    {member['initials']}
-                </div>
+                {avatar_html}
                 <h3 style="margin: 0 0 6px 0;">{member['name']}</h3>
                 <p style="margin: 0 0 4px 0;"><strong>Student ID:</strong> {member['student_id']}</p>
                 <p style="margin: 0 0 12px 0;"><strong>Role:</strong> {member['role']}</p>
