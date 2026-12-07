@@ -206,7 +206,7 @@ TEAM_MEMBERS = [
         "student_id": "021202600039",
         "role": "Lead System Architect & Algorithm Developer",
         "contributions": [
-            "Designed the graph-theoretic computer network models, 3D Java Island satellite backbone, and interactive Streamlit architecture.",
+            "Designed the graph-theoretic computer network models, 3D Java Island satellite backbone, and 3D interactive router topology.",
             "Implemented Dijkstra's shortest-path routing engine and multi-route comparison logic.",
             "Built the Graph Neural Network (GNN) multi-hop congestion propagation simulator and mathematical formulations.",
             "Managed GitHub repository integration and Streamlit Community Cloud deployment.",
@@ -233,7 +233,7 @@ TEAM_MEMBERS = [
         "role": "Wireless Channel Modeling & Quality Assurance",
         "contributions": [
             "Developed the Graph Coloring model and chromatic number χ(G) analysis for interference-free Wi-Fi channel allocation.",
-            "Tested interactive route selection, outage edge cases, and GNN layer depth sliders for accuracy.",
+            "Tested interactive 3D route selection, outage edge cases, and GNN layer depth sliders for accuracy.",
             "Structured the Discrete Mathematics graph taxonomy (Simple, Multigraph, Directed, and Weighted graphs).",
             "Refined visual clarity, color contrast, and documentation for the final group presentation.",
         ],
@@ -306,7 +306,6 @@ def build_java_3d_deck(
             for e in r_edges:
                 secondary_sets.add(tuple(sorted(e)))
 
-    # 1. Base Backbone Corridor Links (All active Java fiber edges)
     base_link_records = []
     for u, v, d in G.edges(data=True):
         key = tuple(sorted((u, v)))
@@ -322,10 +321,9 @@ def build_java_3d_deck(
                 }
             )
 
-    # 2. Secondary Alternative Routes (3D Arcs)
     secondary_arc_records = []
     if secondary_routes:
-        for r_idx, (r_edges, r_rgb) in enumerate(secondary_routes):
+        for r_edges, r_rgb in secondary_routes:
             for u, v in r_edges:
                 u_lon, u_lat = pos[u]
                 v_lon, v_lat = pos[v]
@@ -340,7 +338,6 @@ def build_java_3d_deck(
                     }
                 )
 
-    # 3. Primary Highlighted Shortest Route (Tall 3D Glowing Arcs)
     primary_arc_records = []
     for u, v in (primary_edges or []):
         u_lon, u_lat = pos[u]
@@ -356,7 +353,6 @@ def build_java_3d_deck(
             }
         )
 
-    # 4. 3D City Columns & Floating Billboard Labels
     city_records = []
     label_records = []
     for city, (lon, lat) in pos.items():
@@ -397,7 +393,6 @@ def build_java_3d_deck(
 
     layers = []
 
-    # Satellite Tile Layer (Esri World Imagery — no API key required)
     if map_style_choice == "Satellite Imagery (3D)":
         layers.append(
             pdk.Layer(
@@ -414,7 +409,6 @@ def build_java_3d_deck(
     else:
         deck_map_style = "light"
 
-    # Base corridors layer
     if base_link_records:
         layers.append(
             pdk.Layer(
@@ -428,7 +422,6 @@ def build_java_3d_deck(
             )
         )
 
-    # Secondary route arcs
     if secondary_arc_records:
         layers.append(
             pdk.Layer(
@@ -444,7 +437,6 @@ def build_java_3d_deck(
             )
         )
 
-    # Primary highlighted 3D route arcs
     if primary_arc_records:
         layers.append(
             pdk.Layer(
@@ -460,7 +452,6 @@ def build_java_3d_deck(
             )
         )
 
-    # 3D City Columns
     layers.append(
         pdk.Layer(
             "ColumnLayer",
@@ -476,7 +467,6 @@ def build_java_3d_deck(
         )
     )
 
-    # Floating City Name Labels
     layers.append(
         pdk.Layer(
             "TextLayer",
@@ -514,6 +504,296 @@ def build_java_3d_deck(
 
     return pdk.Deck(
         map_style=deck_map_style,
+        initial_view_state=view_state,
+        layers=layers,
+        tooltip=tooltip,
+    )
+
+
+def build_network_3d_deck(
+    G: nx.Graph,
+    primary_edges: list[tuple[str, str]] | None = None,
+    primary_rgb: list[int] | None = None,
+    secondary_routes: list[tuple[list[tuple[str, str]], list[int]]] | None = None,
+    source_node: str = "",
+    target_node: str = "",
+    pitch_angle: int = 50,
+    bearing_angle: int = -14,
+    stage_theme: str = "3D Dark Cyber Grid",
+) -> pdk.Deck:
+    """
+    Renders a computer router network as an interactive 3D topology with
+    extruded router towers, glowing 3D packet trajectory arcs, floating
+    latency badges, and a 3D architectural coordinate grid floor.
+    """
+    if primary_rgb is None:
+        primary_rgb = [249, 115, 22, 255]
+
+    raw_pos = nx.get_node_attributes(G, "pos")
+    scale = 0.45
+    pos = {n: (x * scale, y * scale) for n, (x, y) in raw_pos.items()}
+
+    primary_set = {tuple(sorted(e)) for e in (primary_edges or [])}
+    active_nodes = {source_node, target_node}
+    for u, v in (primary_edges or []):
+        active_nodes.add(u)
+        active_nodes.add(v)
+
+    secondary_sets = set()
+    if secondary_routes:
+        for r_edges, _ in secondary_routes:
+            for e in r_edges:
+                secondary_sets.add(tuple(sorted(e)))
+
+    is_dark = stage_theme == "3D Dark Cyber Grid"
+
+    # 1. 3D Floor Platform & Architectural Coordinate Grid
+    floor_poly = [
+        {
+            "polygon": [
+                [-0.58, -0.46, 0],
+                [0.58, -0.46, 0],
+                [0.58, 0.56, 0],
+                [-0.58, 0.56, 0],
+            ],
+            "fill": [15, 23, 42, 245] if is_dark else [241, 245, 249, 255],
+            "line": [51, 65, 85, 220] if is_dark else [203, 213, 225, 255],
+        }
+    ]
+
+    grid_lines = []
+    for gx in [-0.48, -0.32, -0.16, 0.0, 0.16, 0.32, 0.48]:
+        grid_lines.append({"src": [gx, -0.46, 20], "dst": [gx, 0.56, 20]})
+    for gy in [-0.36, -0.20, -0.04, 0.12, 0.28, 0.44]:
+        grid_lines.append({"src": [-0.58, gy, 20], "dst": [0.58, gy, 20]})
+
+    # 2. Base Network Links & Floating Latency Labels
+    base_links = []
+    weight_labels = []
+    for u, v, d in G.edges(data=True):
+        key = tuple(sorted((u, v)))
+        u_x, u_y = pos[u]
+        v_x, v_y = pos[v]
+        w_ms = d["weight"]
+
+        weight_labels.append(
+            {
+                "text": f"{w_ms} ms",
+                "position": [(u_x + v_x) / 2.0, (u_y + v_y) / 2.0, 2600],
+            }
+        )
+
+        if key not in primary_set and key not in secondary_sets:
+            base_links.append(
+                {
+                    "name": f"Link: {u} ↔ {v}",
+                    "detail": f"Propagation Latency: {w_ms} ms • Status: Idle / Standby",
+                    "src": [u_x, u_y, 200],
+                    "dst": [v_x, v_y, 200],
+                }
+            )
+
+    # 3. Secondary Alternative 3D Packet Arcs
+    secondary_arcs = []
+    if secondary_routes:
+        for r_edges, r_rgb in secondary_routes:
+            for u, v in r_edges:
+                u_x, u_y = pos[u]
+                v_x, v_y = pos[v]
+                w_ms = G[u][v]["weight"]
+                secondary_arcs.append(
+                    {
+                        "name": f"Alternative Hop: {u} → {v}",
+                        "detail": f"Hop Latency: {w_ms} ms",
+                        "src": [u_x, u_y],
+                        "dst": [v_x, v_y],
+                        "color": r_rgb,
+                    }
+                )
+
+    # 4. Primary Highlighted 3D Packet Arcs
+    primary_arcs = []
+    for u, v in (primary_edges or []):
+        u_x, u_y = pos[u]
+        v_x, v_y = pos[v]
+        w_ms = G[u][v]["weight"]
+        primary_arcs.append(
+            {
+                "name": f"Selected Route Hop: {u} → {v}",
+                "detail": f"Hop Latency: {w_ms} ms • Active Forwarding Path",
+                "src": [u_x, u_y],
+                "dst": [v_x, v_y],
+                "color": primary_rgb,
+            }
+        )
+
+    # 5. 3D Router Towers & Floating Billboard Labels
+    router_columns = []
+    router_labels = []
+    for node, (nx_pos, ny_pos) in pos.items():
+        deg = G.degree[node]
+        if node == source_node:
+            elev = 30000
+            col = [22, 163, 74, 245]
+            role = "Source Router (Ingress)"
+        elif node == target_node:
+            elev = 30000
+            col = [220, 38, 38, 245]
+            role = "Destination Router (Egress)"
+        elif node in active_nodes:
+            elev = 21000
+            col = primary_rgb
+            role = "Active Transit Switch"
+        else:
+            elev = 13500
+            col = [59, 130, 246, 230] if is_dark else [37, 99, 235, 230]
+            role = "Network Node"
+
+        router_columns.append(
+            {
+                "name": node,
+                "detail": f"{role} • Degree deg(v): {deg}",
+                "lon": nx_pos,
+                "lat": ny_pos,
+                "elevation": elev,
+                "color": col,
+            }
+        )
+        router_labels.append(
+            {
+                "name": node,
+                "position": [nx_pos, ny_pos, elev + 3200],
+            }
+        )
+
+    layers = [
+        pdk.Layer(
+            "PolygonLayer",
+            data=floor_poly,
+            get_polygon="polygon",
+            extruded=False,
+            stroked=True,
+            filled=True,
+            get_fill_color="fill",
+            get_line_color="line",
+            line_width_min_pixels=2,
+        ),
+        pdk.Layer(
+            "LineLayer",
+            data=grid_lines,
+            get_source_position="src",
+            get_target_position="dst",
+            get_color=[51, 65, 85, 110] if is_dark else [203, 213, 225, 170],
+            get_width=1,
+        ),
+    ]
+
+    if base_links:
+        layers.append(
+            pdk.Layer(
+                "LineLayer",
+                data=base_links,
+                get_source_position="src",
+                get_target_position="dst",
+                get_color=[148, 163, 184, 160] if is_dark else [100, 116, 139, 170],
+                get_width=2,
+                pickable=True,
+            )
+        )
+
+    if secondary_arcs:
+        layers.append(
+            pdk.Layer(
+                "ArcLayer",
+                data=secondary_arcs,
+                get_source_position="src",
+                get_target_position="dst",
+                get_source_color="color",
+                get_target_color="color",
+                get_width=4,
+                get_height=0.35,
+                pickable=True,
+            )
+        )
+
+    if primary_arcs:
+        layers.append(
+            pdk.Layer(
+                "ArcLayer",
+                data=primary_arcs,
+                get_source_position="src",
+                get_target_position="dst",
+                get_source_color=[34, 197, 94, 255],
+                get_target_color="color",
+                get_width=7,
+                get_height=0.55,
+                pickable=True,
+            )
+        )
+
+    layers.extend(
+        [
+            pdk.Layer(
+                "ColumnLayer",
+                data=router_columns,
+                get_position=["lon", "lat"],
+                get_elevation="elevation",
+                elevation_scale=1,
+                radius=2800,
+                disk_resolution=24,
+                get_fill_color="color",
+                pickable=True,
+                auto_highlight=True,
+            ),
+            pdk.Layer(
+                "TextLayer",
+                data=weight_labels,
+                get_position="position",
+                get_text="text",
+                get_size=11,
+                get_color=[226, 232, 240, 245] if is_dark else [30, 41, 59, 245],
+                get_background_color=[30, 41, 59, 200] if is_dark else [255, 255, 255, 225],
+                background=True,
+                background_padding=[3, 1, 3, 1],
+                billboard=True,
+            ),
+            pdk.Layer(
+                "TextLayer",
+                data=router_labels,
+                get_position="position",
+                get_text="name",
+                get_size=13,
+                get_color=[255, 255, 255, 255],
+                get_background_color=[15, 23, 42, 220],
+                background=True,
+                background_padding=[5, 2, 5, 2],
+                billboard=True,
+            ),
+        ]
+    )
+
+    view_state = pdk.ViewState(
+        latitude=0.04,
+        longitude=0.0,
+        zoom=9.55,
+        pitch=pitch_angle,
+        bearing=bearing_angle,
+    )
+
+    tooltip = {
+        "html": "<b>{name}</b><br/>{detail}",
+        "style": {
+            "backgroundColor": "#0F172A",
+            "color": "#F8FAFC",
+            "border": "1px solid #334155",
+            "borderRadius": "8px",
+            "padding": "8px 12px",
+            "fontSize": "13px",
+        },
+    }
+
+    return pdk.Deck(
+        map_style=None,
         initial_view_state=view_state,
         layers=layers,
         tooltip=tooltip,
@@ -715,7 +995,7 @@ with st.sidebar:
 # Persistent Top Header Banner
 # ---------------------------------------------------------
 st.markdown("# 📘 Applications of Graph Theory in Computer Networks")
-st.caption("Case study: internet connectivity, 3D Java Island satellite routing, and AI-driven network intelligence")
+st.caption("Case study: 3D network routing, Java Island satellite backbone, and AI-driven network intelligence")
 st.divider()
 
 
@@ -837,9 +1117,9 @@ elif selected_page == "🗺️ Java Island Shortest Path":
 
         j_sel_idx = j_labels.index(j_selected_label)
         j_rgb_palette = [
-            [249, 115, 22, 255],   # Orange-Gold
-            [168, 85, 247, 220],   # Purple
-            [20, 184, 166, 220],   # Teal
+            [249, 115, 22, 255],
+            [168, 85, 247, 220],
+            [20, 184, 166, 220],
         ]
 
         j_primary_edges = java_routes[j_sel_idx]["edges"]
@@ -886,42 +1166,95 @@ elif selected_page == "🗺️ Java Island Shortest Path":
 
 
 # =========================================================
-# PAGE 3: NETWORK ROUTE FINDER (CAMPUS / ISP ROUTER GRAPH)
+# PAGE 3: 3D NETWORK ROUTE FINDER (INTERACTIVE 3D TOPOLOGY)
 # =========================================================
 elif selected_page == "🌐 Network Route Finder":
-    st.markdown("## Network Router Path Finder (Latency Optimization)")
+    st.markdown("## 3D Network Router Path Finder (Latency Optimization)")
 
-    scenario_name = "University Campus Backbone (8 Nodes)"
-    base_G = create_network_graph(scenario_name)
+    st.markdown(
+        """
+        <div class="concept-card">
+            <strong>Basic Concept (3D Weighted Network Graph & Dijkstra's Algorithm):</strong> Each router or switch is rendered as an extruded 3D tower on a virtual network plane, connected by weighted communication links <strong>w(e)</strong> in milliseconds.
+            Dijkstra's algorithm computes the lowest-latency forwarding path and renders packet trajectories as elevated 3D arcs. Drag, tilt, or scroll to inspect the 3D network topology.
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    selected_net_scenario = st.selectbox(
+        "Select 3D Network Topology",
+        list(NETWORK_SCENARIOS.keys()),
+        index=0,
+        key="net3d_scenario",
+    )
+
+    base_G = create_network_graph(selected_net_scenario)
     all_nodes = list(base_G.nodes())
     edge_choices = ["None"] + [f"{u} ↔ {v}" for u, v in base_G.edges()]
 
     c1, c2, c3 = st.columns(3)
     with c1:
-        source_node = st.selectbox("Source Router", all_nodes, index=0)
+        source_node = st.selectbox("Source Router", all_nodes, index=0, key="net3d_src")
     with c2:
-        target_node = st.selectbox("Destination Router", all_nodes, index=len(all_nodes) - 1)
+        target_node = st.selectbox("Destination Router", all_nodes, index=len(all_nodes) - 1, key="net3d_dst")
     with c3:
-        avoid_link = st.selectbox("Simulate cable outage (optional)", edge_choices, index=0)
+        avoid_link = st.selectbox("Simulate cable outage (optional)", edge_choices, index=0, key="net3d_outage")
 
-    s1, s2 = st.columns(2)
+    s1, s2, s3 = st.columns(3)
     with s1:
-        num_routes = st.slider("Number of routes to compare", min_value=1, max_value=3, value=3)
+        num_routes = st.slider("Routes to compare", min_value=1, max_value=3, value=3, key="net3d_k")
     with s2:
-        bandwidth_gbps = st.slider("Link bandwidth capacity (Gbps)", min_value=10, max_value=100, value=50)
+        net_pitch = st.slider("3D Tilt Angle (Pitch)", min_value=0, max_value=75, value=50, key="net3d_pitch")
+    with s3:
+        net_bearing = st.slider("3D Camera Rotation", min_value=-60, max_value=60, value=-14, key="net3d_bearing")
+
+    t1, t2 = st.columns([1.3, 1.0])
+    with t1:
+        stage_theme = st.radio(
+            "**3D Stage Theme**",
+            ["3D Dark Cyber Grid", "3D Light Blueprint Grid"],
+            horizontal=True,
+            key="net3d_theme",
+        )
+    with t2:
+        bandwidth_gbps = st.slider("Link bandwidth capacity (Gbps)", min_value=10, max_value=100, value=50, key="net3d_bw")
 
     disabled = []
     if avoid_link != "None":
         u_ex, v_ex = avoid_link.split(" ↔ ")
         disabled.append((u_ex, v_ex))
 
-    G_route = create_network_graph(scenario_name, disabled_edges=disabled)
+    G_route = create_network_graph(selected_net_scenario, disabled_edges=disabled)
     routes = compute_top_k_routes(G_route, source_node, target_node, k=num_routes)
+
+    net_rgb_palette = [
+        [249, 115, 22, 255],   # Orange
+        [168, 85, 247, 225],   # Purple
+        [20, 184, 166, 225],   # Teal
+    ]
 
     if source_node == target_node:
         st.info(f"📡 Source and destination are both **{source_node}** (0 ms latency).")
+        deck_net = build_network_3d_deck(
+            G_route,
+            source_node=source_node,
+            target_node=target_node,
+            pitch_angle=net_pitch,
+            bearing_angle=net_bearing,
+            stage_theme=stage_theme,
+        )
+        st.pydeck_chart(deck_net, use_container_width=True)
     elif not routes:
         st.error(f"⚠️ No available route between **{source_node}** and **{target_node}** with the selected cable outage.")
+        deck_net = build_network_3d_deck(
+            G_route,
+            source_node=source_node,
+            target_node=target_node,
+            pitch_angle=net_pitch,
+            bearing_angle=net_bearing,
+            stage_theme=stage_theme,
+        )
+        st.pydeck_chart(deck_net, use_container_width=True)
     else:
         best = routes[0]
         route_str = " → ".join(best["path"])
@@ -935,34 +1268,36 @@ elif selected_page == "🌐 Network Route Finder":
 
         route_labels = [f"Route {i + 1}" for i in range(len(routes))]
         highlighted_label = st.radio(
-            "**Highlight route on topology**",
+            "**Highlight 3D route arc on topology**",
             route_labels,
             horizontal=True,
+            key="net3d_radio",
         )
-        show_all = st.checkbox("Show all routes on the topology", value=True)
+        show_all = st.checkbox("Show alternative 3D route arcs", value=True, key="net3d_show_all")
 
         selected_idx = route_labels.index(highlighted_label)
-        palette = ["#F97316", "#8B5CF6", "#10B981"]
-
         primary_edges = routes[selected_idx]["edges"]
-        primary_color = palette[selected_idx % len(palette)]
+        primary_rgb = net_rgb_palette[selected_idx % len(net_rgb_palette)]
 
         secondary = []
         if show_all:
             for idx, r in enumerate(routes):
                 if idx != selected_idx:
-                    secondary.append((r["edges"], palette[idx % len(palette)]))
+                    secondary.append((r["edges"], net_rgb_palette[idx % len(net_rgb_palette)]))
 
-        fig = render_graph_figure(
+        deck_net = build_network_3d_deck(
             G_route,
             primary_edges=primary_edges,
-            primary_color=primary_color,
+            primary_rgb=primary_rgb,
             secondary_routes=secondary,
-            node_colors="#2563EB",
-            node_borders="#1D4ED8",
+            source_node=source_node,
+            target_node=target_node,
+            pitch_angle=net_pitch,
+            bearing_angle=net_bearing,
+            stage_theme=stage_theme,
         )
-        st.pyplot(fig)
-        plt.close(fig)
+        st.pydeck_chart(deck_net, use_container_width=True)
+        st.caption("🟢 Green 3D Tower = Source Router | 🔴 Red 3D Tower = Destination Router | 🟠 Orange 3D Arc = Selected Shortest Path (Hover or drag to orbit in 3D)")
 
         comp_df = pd.DataFrame(
             [
@@ -971,11 +1306,16 @@ elif selected_page == "🌐 Network Route Finder":
                     "Router Path": " → ".join(r["path"]),
                     "Hops": len(r["edges"]),
                     "Propagation Latency (ms)": r["weight"],
+                    f"10 MB Delivery @ {bandwidth_gbps} Gbps (ms)": round(r["weight"] + burst_ms, 2),
                 }
                 for i, r in enumerate(routes)
             ]
         )
         st.dataframe(comp_df, use_container_width=True, hide_index=True)
+
+        with st.expander("View Network Adjacency Matrix (Latency in ms)"):
+            net_adj = nx.to_pandas_adjacency(G_route, weight="weight", dtype=int)
+            st.dataframe(net_adj, use_container_width=True)
 
 
 # =========================================================
@@ -1225,7 +1565,7 @@ elif selected_page == "📊 Graph Types & Matrix":
     st.markdown("### 4. Weighted Graph")
     st.write(
         "A weighted graph assigns a numerical cost w(e) to every edge. "
-        "Our campus and 3D Java Island backbone networks are weighted graphs where edge weights represent **latency (ms)** or **distance (km)** used by Dijkstra's algorithm and Kruskal's MST."
+        "Our 3D router topologies and 3D Java Island satellite backbone are weighted graphs where edge weights represent **latency (ms)** or **distance (km)** used by Dijkstra's algorithm and Kruskal's MST."
     )
 
 
@@ -1336,7 +1676,7 @@ elif selected_page == "🏁 Conclusion":
         <div class="conclusion-box">
             Graph Theory and Graph Neural Networks provide the mathematical backbone of modern computer networks and internet connectivity.
             By modeling routers and cities as vertices and communication links as weighted edges, we can compute fastest routes across
-            <strong>Java Island</strong> in 3D satellite view and campus networks with <strong>Dijkstra's Algorithm</strong>, eliminate broadcast storms with
+            <strong>Java Island</strong> in 3D satellite view and <strong>3D router topologies</strong> with <strong>Dijkstra's Algorithm</strong>, eliminate broadcast storms with
             <strong>Minimum Spanning Trees</strong>, prevent wireless interference via <strong>Graph Coloring</strong>, audit structural weak points,
             and forecast multi-hop congestion using <strong>Graph Neural Networks</strong>.
         </div>
